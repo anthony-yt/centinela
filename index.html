@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Centinela · prototipo</title>
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<div class="login" id="login" role="dialog" aria-modal="true" aria-labelledby="lg">
+  <div class="lcard">
+    <div class="logo" style="color:#111827"><i aria-hidden="true"></i>Centinela</div>
+    <h1 id="lg">Ingresa con tu cuenta institucional</h1>
+    <label>Institución<select id="inst"><option value="tam">Municipalidad Provincial de Tambopata · Defensa Civil</option><option value="b70">Compañía de Bomberos N° 70 (Puerto Maldonado)</option><option value="cp">Municipalidad Provincial de Coronel Portillo · Defensa Civil</option><option value="b46">Compañía de Bomberos N° 46 (Pucallpa)</option><option value="pic">Municipalidad Provincial de Picota · Defensa Civil</option><option value="demo">Cuenta de demostración (todas las zonas y vistas)</option></select></label>
+    <label>Usuario<input id="usu" value="operador.demo" autocomplete="off"></label>
+    <label>Contraseña<input id="pwd" type="password" value="demostracion"></label>
+    <button class="btn pri" id="entrar" style="background:#111827;border-color:#111827;box-shadow:none">Entrar</button>
+    <p class="nota">Las cuentas las crea cada institución. No hay registro abierto: quien envía una alerta debe estar identificado.</p>
+  </div>
+</div>
+<div class="app">
+  <header>
+    <div class="logo"><i aria-hidden="true"></i>Centinela</div>
+    <select class="zona" id="zona" aria-label="Zona"></select>
+    <div class="sub" id="zsub"></div>
+    <div class="spacer"></div>
+    <div class="sub" id="usr"></div><button class="salir" id="salir" style="display:none">Salir</button>
+    <div class="seg" id="segRol" role="group" aria-label="Vista"><button id="rM" aria-pressed="true">Municipalidad</button><button id="rB" aria-pressed="false">Bomberos</button></div>
+  </header>
+  <div class="aviso">Prototipo: terreno, vegetación, viento y focos son datos reales; la propagación es una simulación ilustrativa, sin calibrar.</div>
+  <main>
+    <section class="mapa" aria-label="Mapa">
+      <div class="lienzo">
+        <canvas id="mapa" tabindex="0" role="img" aria-label="Mapa de probabilidad de llegada del fuego"></canvas>
+        <div class="pista3" id="pista3">Arrastra para girar e inclinar · Árboles y edificios son símbolos del tipo de suelo, no objetos reales</div>
+        <div class="seg v3" role="group" aria-label="Vista del mapa"><button id="v2" aria-pressed="true">2D</button><button id="v3" aria-pressed="false">3D</button></div>
+        <div class="zoom"><button id="zi" aria-label="Acercar">+</button><button id="zo" aria-label="Alejar">−</button><button id="zr" aria-label="Ver todo el mapa">⤢</button></div>
+        <details class="capas"><summary>Capas</summary>
+          <label><input type="checkbox" id="cP" checked> Probabilidad</label>
+          <label><input type="checkbox" id="cR" checked> Relieve</label>
+          <label><input type="checkbox" id="cA" checked> Puntos críticos</label>
+          <label><input type="checkbox" id="cT" checked> Líneas de llegada</label>
+          <label><input type="checkbox" id="cV" checked> Viento animado</label>
+          <div class="fondo" role="group" aria-label="Fondo del mapa"><b>Fondo</b>
+            <label><input type="radio" name="fondo" value="natural" checked> Terreno</label>
+            <label><input type="radio" name="fondo" value="veg"> Vegetación</label>
+            <label><input type="radio" name="fondo" value="pend"> Pendiente</label>
+            <div id="leyF"></div></div>
+          <label><input type="checkbox" id="cG"> Cuadrícula del modelo</label>
+        </details>
+      </div>
+      <div class="barra">
+      <div class="ctl">
+        <button class="ib" id="reiniciar" aria-label="Volver al inicio"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zM9.5 12 18 6v12z"/></svg></button>
+        <button class="ib pri" id="play" aria-label="Reproducir"><svg viewBox="0 0 24 24" id="ico"><path d="M8 5v14l11-7z"/></svg></button>
+        <div class="vel" role="group" aria-label="Velocidad"><button data-v="1" aria-pressed="true">1x</button><button data-v="2" aria-pressed="false">2x</button><button data-v="4" aria-pressed="false">4x</button></div>
+        <input id="t" type="range" min="0" max="360" step="5" value="120" aria-label="Tiempo desde la detección">
+        <div class="tl" id="tl">+2 h</div>
+      </div>
+      <div class="escala"><span>Probabilidad de llegada</span><span>baja</span><div class="grad"></div><span>alta</span></div>
+      </div>
+    </section>
+
+    <aside class="lado" aria-label="Decisión">
+      <div class="card estado vista-m" id="cardM">
+        <div class="titular" id="titM" aria-live="polite">—</div>
+        <details class="porque" id="porqueD"><summary>¿Por qué esta alerta?</summary><p id="porqueT"></p></details>
+        <div class="emg">Modo emergencia: se ocultó lo secundario para decidir más rápido.</div>
+        <div class="agente" id="agente" role="status"><div><b>Centinela sugiere</b><span id="agT"></span></div><div class="ag-b"><button id="agOk">Preparar alerta</button><button id="agNo">Ahora no</button></div></div>
+        <ul class="lista" id="lstM"></ul>
+        <button class="btn pri" id="alerta">Preparar alerta</button>
+        <details class="v">
+          <summary>Probar otro viento</summary>
+          <div class="campo"><label for="dir">Dirección del viento</label>
+            <select id="dir"><option value="0">Norte</option><option value="45">Noreste</option><option value="90">Este</option><option value="135">Sureste</option><option value="180">Sur</option><option value="225">Suroeste</option><option value="270">Oeste</option><option value="315">Noroeste</option></select></div>
+          <div class="campo"><label for="vel">Velocidad <output id="velO"></output></label><input id="vel" type="range" min="0" max="12" step="0.5"></div>
+          <button class="btn" id="real" style="margin-top:12px">Volver al viento real</button>
+        </details>
+      </div>
+
+      <div class="card vista-b">
+        <div class="bom"><div class="num" id="bKm">—</div><div class="e" id="bKmE"></div></div>
+        <div class="bom"><div class="num" id="bAv">—</div><div class="e">Avance principal en las próximas 2 h</div></div>
+        <div class="bom"><div class="num" id="bBa">—</div><div class="e" id="bBaE"></div></div>
+        <div class="bom"><div class="num" id="bRu">—</div><div class="e" id="bRuE"></div></div>
+        <button class="btn" id="copC">Copiar coordenadas del foco</button>
+        <button class="btn pri" id="despacho">Preparar despacho</button>
+      </div>
+
+      <div class="card" id="cardD">
+        <label class="campo" style="display:block;margin:0"><span style="font-weight:600">Detección</span><select id="pas"></select></label>
+        <p class="nota" id="era"></p>
+        <button class="link" id="tec">Detalle técnico</button>
+        <div class="tecnico">
+          <ul class="lista" id="lstT"></ul>
+          <div class="campo"><label for="pb">Probabilidad base <output id="pbO"></output></label><input id="pb" type="range" min="8" max="60" value="22"></div>
+          <p class="nota">Área esperada a <span id="tT"></span>: <b id="kA"></b> ha. A +2 h, entre <span id="kR"></span> ha (p10–p90).<br><span id="kG"></span></p>
+        </div>
+        <ul class="bit" id="bit"><li>Sin acciones registradas.</li></ul>
+        <button class="link" id="hist">Ver historial</button>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div class="modal-f" id="mf" role="dialog" aria-modal="true" aria-labelledby="mt">
+  <div class="modal"><h3 id="mt">Confirmar envío</h3><pre id="mx"></pre>
+    <div class="f"><button class="btn" id="vol" style="margin-top:0">Volver</button><button class="btn" id="cop" style="margin-top:0">Copiar mensaje</button><button class="btn pri" id="env" style="margin-top:0">Enviar (simulado)</button></div></div>
+</div>
+<div class="modal-f" id="mh" role="dialog" aria-modal="true" aria-labelledby="mht">
+  <div class="modal"><h3 id="mht">Historial de acciones</h3><ul class="hist" id="histL"></ul>
+    <div class="f"><button class="btn" id="cerrarH" style="margin-top:0">Cerrar</button></div></div>
+</div>
+<div class="toast" id="toast" role="status"><span id="toastT"></span><button id="und">Deshacer</button></div>
+
+<script src="datos.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
