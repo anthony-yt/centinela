@@ -28,7 +28,8 @@ Cuenta de demostración: elegir "Cuenta de demostración" (todas las zonas y vis
 - [ ] Acortar el nombre de la institución en el login (se corta en el selector).
 - [ ] Definir el formato de los resultados del modelo (probabilidad y tiempo de llegada por celda) y leerlos en lugar de `datos.js`.
 - [ ] Reemplazar la simulación de `app.js` por los resultados del modelo en Python.
-- [ ] Probar con usuarios reales y corregir usabilidad.
+- [x] Probar con usuarios reales: [informe de pruebas con usuarios](https://docs.google.com/document/d/15PRdiSBbrim_q5gnHDruJZnr-zBtAFFmzMD3x0Dts7M/edit); los problemas encontrados están en los issues #1 a #16.
+- [ ] Corregir los problemas de usabilidad encontrados (issues #1 a #16; primero #1 a #5, los más graves).
 
 ## Reglas
 
