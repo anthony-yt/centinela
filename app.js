@@ -388,6 +388,9 @@ $('mh').onclick=e=>{if(e.target.id==='mh')$('mh').classList.remove('abierto');};
 const CUENTAS={tam:{rol:'m',zonas:[0],n:'Defensa Civil · Tambopata'},b70:{rol:'b',zonas:[0],n:'Bomberos N° 70'},cp:{rol:'m',zonas:[1],n:'Defensa Civil · Coronel Portillo'},b46:{rol:'b',zonas:[1],n:'Bomberos N° 46'},pic:{rol:'m',zonas:[2],n:'Defensa Civil · Picota'},demo:{rol:'m',zonas:[0,1,2],n:'Demostración',demo:true}};
 function pref(){try{if(S.cuenta)localStorage.setItem('centinela_'+S.cuentaId,JSON.stringify({fondo:S.fondo,v3:S.v3,capas:S.capas}));}catch(_){}}
 $('entrar').onclick=()=>{
+  const fal=!$('usu').value.trim()?'usu':!$('pwd').value?'pwd':null;
+  if(fal){$('cerrada').textContent='Escribe tu usuario y contraseña para ingresar.';$('cerrada').classList.add('v','err');$(fal).focus();return;}
+  $('cerrada').classList.remove('v','err');
   const id=$('inst').value,a=CUENTAS[id];S.cuenta=a;S.cuentaId=id;
   let pr=null;try{pr=JSON.parse(localStorage.getItem('centinela_'+id)||'null');}catch(_){}
   if(pr){S.fondo=pr.fondo||'natural';Object.assign(S.capas,pr.capas||{});}
@@ -400,7 +403,12 @@ $('entrar').onclick=()=>{
   $('usr').dataset.n=a.n;$('usr').textContent=a.n+' · '+$('usu').value;$('salir').style.display='';$('login').classList.add('oculto');
   if(pr)toast('Recordamos tu vista anterior.',false);
 };
-$('salir').onclick=()=>{$('login').classList.remove('oculto');$('pwd').focus();};
+$('salir').onclick=()=>{ // #15: cerrar sesión de verdad y avisarlo
+  const n=$('usr').dataset.n||'tu cuenta';
+  S.anim=false;iconoPlay();$('mf').classList.remove('abierto');$('mh').classList.remove('abierto');$('toast').classList.remove('v');
+  $('usu').value='';$('pwd').value='';$('usr').textContent='';delete $('usr').dataset.n;$('salir').style.display='none';
+  $('cerrada').textContent=`Sesión cerrada (${n}). Ingresa de nuevo para continuar.`;$('cerrada').classList.remove('err');$('cerrada').classList.add('v');
+  $('login').classList.remove('oculto');$('usu').focus();};
 $('pwd').onkeydown=$('usu').onkeydown=e=>{if(e.key==='Enter')$('entrar').click();};
 $('vol').onclick=()=>$('mf').classList.remove('abierto');
 $('mf').onclick=e=>{if(e.target.id==='mf')$('mf').classList.remove('abierto');};
