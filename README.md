@@ -11,6 +11,19 @@ Para entrar sin pasar por el login: `index.html?sin=1`. Otros parámetros: `?rol
 
 Cuenta de demostración: elegir "Cuenta de demostración" (todas las zonas y vistas).
 
+## Datos que cambian en el tiempo (simulador)
+
+`simulador/simulador.py` hace de fuente de datos en vivo: cada cierto tiempo reescribe `datos_vivos.js` con el viento real de la hora siguiente y los focos activos (que crecen o aparecen nuevos a favor del viento). Solo usa Python, sin instalar nada.
+
+```
+python simulador/simulador.py              # Madre de Dios, cada 10 s
+python simulador/simulador.py --zona uca --cada 5
+```
+
+Con el simulador corriendo, abre `index.html`: arriba aparece "En vivo" y el mapa, los tiempos y la alerta se recalculan solos con cada dato nuevo. "Pausar" congela la pantalla; elegir una detección guardada también la pausa. Si el simulador no está corriendo, la interfaz funciona igual que antes.
+
+Se usa un `.js` y no un `.json` porque el navegador no deja leer un `.json` local al abrir `index.html` con doble clic. `datos_vivos.js` se genera y no se sube al repositorio.
+
 ## Estructura
 
 | Archivo | Contenido |
@@ -19,6 +32,7 @@ Cuenta de demostración: elegir "Cuenta de demostración" (todas las zonas y vis
 | `estilos.css` | Estilos |
 | `app.js` | Lógica de la interfaz y simulación ilustrativa |
 | `datos.js` | Datos del caso (grilla, vegetación, relieve, viento, focos, lugares críticos) |
+| `simulador/simulador.py` | Programa aparte que escribe `datos_vivos.js` cada cierto tiempo |
 
 ## Tareas pendientes
 
