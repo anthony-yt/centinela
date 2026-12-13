@@ -259,8 +259,8 @@ function dibujar3D(ts){
   const ph=(Math.sin(ts/380)+1)/2;
   S.focos.forEach(f=>{const q=P3(f.x+.5,f.y+.5,zOf(f.x+.5,f.y+.5));llama(q[0],q[1],f);cx.beginPath();cx.arc(q[0],q[1],(4+Math.min(4,(f.frp||6)/4))*Z,0,6.3);cx.fillStyle='#7F1D1D';cx.fill();cx.lineWidth=2*Z;cx.strokeStyle='#fff';cx.stroke();});
   const pin=(a,col,k,pul)=>{const q=P3(a.x+.5,a.y+.5,zOf(a.x+.5,a.y+.5));cx.strokeStyle=col;cx.lineWidth=3*Z;cx.beginPath();cx.moveTo(q[0],q[1]);cx.lineTo(q[0],q[1]-24*Z);cx.stroke();
-    cx.fillStyle=col;cx.beginPath();cx.arc(q[0],q[1],4*Z,0,6.3);cx.fill();marcador(q[0],q[1]-38*Z,col,k,pul);};
-  if(S.capas.A){if(BASE&&dentro(BASE))pin(BASE,'#374151','bomb',0);ACT.forEach(a=>{if(!dentro(a))return;const n=nivel(eta(a));pin(a,COLC[n.c],a.id,n.o===0?ph:0);});}
+    cx.fillStyle=col;cx.beginPath();cx.arc(q[0],q[1],4*Z,0,6.3);cx.fill();marcador(q[0],q[1]-38*Z,col,k,pul,a.nombre);};
+  if(S.capas.A){if(BASE&&dentro(BASE))pin(BASE,'#374151','bomb',0);ACT.forEach(a=>{if(!dentro(a))return;const n=nivel(eta(a));pin(a,COLC[n.c],a.id,n.o===0?ph:0);});etiquetas();}
   dibViento(true);
   brujula();
 }
@@ -271,7 +271,16 @@ function heat(){
 }
 const P2={};for(const k in ICON)P2[k]=new Path2D(ICON[k]);
 function icono(k,px,py,tam,col){cx.save();cx.translate(px-tam/2,py-tam/2);cx.scale(tam/24,tam/24);cx.fillStyle=col;cx.fill(P2[k]);cx.restore();}
-function marcador(px,py,col,k,pulso){
+function etiquetas(){ // nombres de los lugares; si dos se pisan, el siguiente baja una línea
+  const L=S.lab||[];S.lab=[];if(!L.length)return;
+  cx.font=`600 ${12*Z}px "Segoe UI",sans-serif`;cx.textAlign='center';cx.textBaseline='top';cx.lineJoin='round';
+  const h=15*Z,usadas=[];
+  L.forEach(([t,x,y])=>{const w=cx.measureText(t).width+6*Z;
+    while(usadas.some(u=>Math.abs(u[0]-x)<(u[2]+w)/2&&Math.abs(u[1]-y)<h))y+=h;usadas.push([x,y,w]);
+    cx.lineWidth=4*Z;cx.strokeStyle='rgba(255,255,255,.95)';cx.strokeText(t,x,y);cx.fillStyle='#111827';cx.fillText(t,x,y);});
+  cx.textBaseline='alphabetic';}
+function marcador(px,py,col,k,pulso,nom){
+  if(nom)(S.lab=S.lab||[]).push([nom,px,py+18*Z]); // #13: el nombre se dibuja después, encima de todos los íconos
   if(pulso){const r=(16+8*pulso)*Z;cx.beginPath();cx.arc(px,py,r,0,6.3);cx.fillStyle=col+'33';cx.fill();}
   cx.save();cx.shadowColor='rgba(0,0,0,.35)';cx.shadowBlur=8;cx.beginPath();cx.arc(px,py,15*Z,0,6.3);cx.fillStyle='#fff';cx.fill();cx.restore();
   cx.lineWidth=3*Z;cx.strokeStyle=col;cx.beginPath();cx.arc(px,py,15*Z,0,6.3);cx.stroke();icono(k,px,py,18*Z,'#111827');
@@ -287,8 +296,8 @@ function dibujar(ts){
   S.focos.forEach(f=>{const px=(f.x+.5)*PX,py=(f.y+.5)*PX;llama(px,py,f);cx.beginPath();cx.arc(px,py,(9+5*ph)*Z,0,6.3);cx.strokeStyle=`rgba(127,29,29,${0.7-0.4*ph})`;cx.lineWidth=2*Z;cx.stroke();
     cx.beginPath();cx.arc(px,py,(4+Math.min(4,(f.frp||6)/4))*Z,0,6.3);cx.fillStyle='#7F1D1D';cx.fill();cx.lineWidth=2*Z;cx.strokeStyle='#fff';cx.stroke();});
   if(S.capas.A){
-    if(BASE&&dentro(BASE))marcador((BASE.x+.5)*PX,(BASE.y+.5)*PX,'#374151','bomb',0);
-    ACT.forEach(a=>{if(!dentro(a))return;const n=nivel(eta(a));marcador((a.x+.5)*PX,(a.y+.5)*PX,COLC[n.c],a.id,n.o===0?ph:0);});
+    if(BASE&&dentro(BASE))marcador((BASE.x+.5)*PX,(BASE.y+.5)*PX,'#374151','bomb',0,BASE.nombre);
+    ACT.forEach(a=>{if(!dentro(a))return;const n=nivel(eta(a));marcador((a.x+.5)*PX,(a.y+.5)*PX,COLC[n.c],a.id,n.o===0?ph:0,a.nombre);});etiquetas();
   }
   cx.restore();Z=Z0;
   brujula();
@@ -358,7 +367,15 @@ function paneles(){
   if(BASE&&S.focos.length&&dentro(BASE)){const q=S.focos.slice().sort((a,b)=>Math.hypot(a.x-BASE.x,a.y-BASE.y)-Math.hypot(b.x-BASE.x,b.y-BASE.y))[0],g=Math.round((Math.atan2(q.x-BASE.x,-(q.y-BASE.y))*180/Math.PI+360)%360)%360;
     $('bRu').innerHTML=`${g}°<small>${['Norte','Noreste','Este','Sureste','Sur','Suroeste','Oeste','Noroeste'][Math.round(g/45)%8]}</small>`;$('bRuE').textContent='Rumbo de la base al foco más cercano';}else{$('bRu').textContent='—';$('bRuE').textContent='';}
   $('bAv').textContent=av;$('bBa').textContent=ba;$('bBaE').textContent=baE;
+  // #13: lugares a proteger visibles en el panel, no solo en el despacho
+  const pr=proteger(),lb=$('lstB');lb.innerHTML='';
+  if(!pr.length)lb.innerHTML='<li class="fila"><div class="n">Sin puntos críticos en riesgo</div></li>';
+  pr.forEach(({a,e})=>{const n=nivel(e),li=document.createElement('li');li.className='fila';li.innerHTML=`${svg(a.id)}<div class="n">${a.nombre}</div><div class="t ${n.c}"><span>${n.t}</span>~${hm(e.eta)}</div>`;lb.appendChild(li);});
 }
+const proteger=()=>ACT.map(a=>({a,e:eta(a)})).filter(o=>o.e.eta!==null&&o.e.prob>=0.3).sort((p,q)=>p.e.eta-q.e.eta);
+function focoBase(){if(!S.focos.length)return null;if(!BASE)return S.focos[0]; // foco más cercano a la base (el mismo que usan la distancia y el rumbo)
+  return S.focos.slice().sort((a,b)=>Math.hypot(a.x-BASE.x,a.y-BASE.y)-Math.hypot(b.x-BASE.x,b.y-BASE.y))[0];}
+function coordFoco(){const q=focoBase(),c=q&&coord(q.x+.5,q.y+.5);return c?c[0].toFixed(5)+', '+c[1].toFixed(5):null;}
 function ref(rec){if(rec)ensamble();heat();paneles();tiempo();}
 
 function coord(x,y){const S2=R.sitios.filter(q=>q.lat!==undefined);if(S2.length<2)return null;
@@ -375,8 +392,8 @@ function msgM(){
 function msgB(){
   if(!BASE)return 'SOLICITUD DE DESPACHO (prototipo)\nNo hay una base de bomberos registrada en esta zona.';
   let d=1e9;S.focos.forEach(q=>{d=Math.min(d,Math.hypot(q.x-BASE.x,q.y-BASE.y)*R.celdaKm);});
-  const r=ACT.map(a=>({a,e:eta(a)})).filter(o=>o.e.eta!==null&&o.e.prob>=0.3).sort((p,q)=>p.e.eta-q.e.eta);
-  return `SOLICITUD DE DESPACHO (prototipo)\n${hora()} · ${BASE.nombre}\nFoco a ${d.toFixed(1)} km de la base (~${Math.round(d*1.4/30*60)} min).\n\nProteger primero:\n`+(r.length?r.map(o=>`- ${o.a.nombre}, ~${hm(o.e.eta)}`).join('\n'):'- Sin puntos críticos en riesgo.');
+  const r=proteger(),cf=coordFoco();
+  return `SOLICITUD DE DESPACHO (prototipo)\n${hora()} · ${BASE.nombre}\nFoco a ${d.toFixed(1)} km de la base (~${Math.round(d*1.4/30*60)} min).`+(cf?`\nCoordenadas del foco más cercano a la base: ${cf}`:'')+`\n\nProteger primero:\n`+(r.length?r.map(o=>`- ${o.a.nombre}, ~${hm(o.e.eta)}`).join('\n'):'- Sin puntos críticos en riesgo.');
 }
 let tT=null,envio=null;
 // #12: el aviso con "Deshacer" no se cierra solo; además cualquier envío se puede anular desde el historial
@@ -395,7 +412,8 @@ function anular(o){if(!o||o.anul)return;o.anul=true;if(S.ult===o)S.ult=null;reg(
 const abrir=(t,x,e)=>{$('mt').textContent=t;$('mx').textContent=x;envio=e;$('mf').classList.add('abierto');$('vol').focus();};
 $('alerta').onclick=()=>abrir('Confirmar alerta',msgM(),'Alerta registrada (prueba, no se envió a nadie)');
 $('despacho').onclick=()=>abrir('Confirmar despacho',msgB(),'Despacho registrado (prueba, no se envió a nadie)');
-$('copC').onclick=()=>{const q=S.focos[0],c=q&&coord(q.x+.5,q.y+.5);copiar(c?c[0].toFixed(5)+', '+c[1].toFixed(5):'Sin foco','Coordenadas copiadas.');};
+$('copC').onclick=()=>{const c=coordFoco(),de=BASE?'Foco más cercano a '+BASE.nombre:'Foco detectado';
+  copiar(c?`${de}: ${c}`:'Sin foco',c?`Coordenadas copiadas: ${de}.`:'No hay foco para copiar.');};
 $('cop').onclick=()=>copiar($('mx').textContent,'Mensaje copiado.');
 $('hist').onclick=()=>{$('mh').classList.add('abierto');pintarHist();};
 $('cerrarH').onclick=()=>$('mh').classList.remove('abierto');
