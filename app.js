@@ -18,6 +18,7 @@ const dentro=s=>s&&s.x>=0&&s.y>=0&&s.x<W&&s.y<H;
 
 // ===== Zona =====
 function cargarRegion(k){
+  document.querySelector('details.v').open=false; // #16: el viento de prueba no pasa a otra región
   S.reg=k; R=DATA.regiones[k]; W=R.W; H=R.H; HA=R.celdaKm*R.celdaKm*100;
   S.pb=R.pb||0.22; $('pb').value=Math.round(S.pb*100);
   cls=Uint8Array.from(R.cls.split('').map(Number)); elev=Float32Array.from(R.elev);
@@ -294,7 +295,10 @@ function dibujar(ts){
 }
 function brujula(){
   const _sc=Math.max(cv.clientWidth/cv.width,cv.clientHeight/cv.height)||1,CX0=Math.max(0,(cv.width-cv.clientWidth/_sc)/2),CY0=Math.max(0,(cv.height-cv.clientHeight/_sc)/2);
-  const ang=((S.dir+180)%360)*Math.PI/180,bx=CX0+46*Z,by=CY0+46*Z;
+  let ang=((S.dir+180)%360)*Math.PI/180;const bx=CX0+46*Z,by=CY0+46*Z;
+  if(S.v3){ // #16: en 3D la flecha sigue el giro e inclinación del mapa (misma proyección que P3)
+    const fx=Math.sin(ang),fy=-Math.cos(ang),c=Math.cos(S.rot),sn=Math.sin(S.rot);
+    ang=Math.atan2(fx*c-fy*sn,-(fx*sn+fy*c)*S.tilt);}
   cx.save();cx.translate(bx,by);cx.shadowColor='rgba(0,0,0,.25)';cx.shadowBlur=10*Z;cx.fillStyle='rgba(255,255,255,.96)';cx.beginPath();cx.arc(0,0,30*Z,0,6.3);cx.fill();cx.restore();
   cx.save();cx.translate(bx,by);cx.scale(Z,Z);cx.rotate(ang);cx.fillStyle='#1D4ED8';cx.beginPath();cx.moveTo(0,-21);cx.lineTo(10,2);cx.lineTo(3.5,2);cx.lineTo(3.5,19);cx.lineTo(-3.5,19);cx.lineTo(-3.5,2);cx.lineTo(-10,2);cx.closePath();cx.fill();cx.restore();
   cx.font=`bold ${13*Z}px "Segoe UI",sans-serif`;cx.textAlign='left';cx.lineJoin='round';cx.lineWidth=4*Z;cx.strokeStyle='rgba(255,255,255,.95)';
