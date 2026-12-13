@@ -29,7 +29,10 @@
     <div class="sub" id="usr"></div><button class="salir" id="salir" style="display:none">Salir</button>
     <div class="seg" id="segRol" role="group" aria-label="Vista"><button id="rM" aria-pressed="true">Municipalidad</button><button id="rB" aria-pressed="false">Bomberos</button></div>
   </header>
-  <div class="aviso">Prototipo: terreno, vegetación, viento y focos son datos reales; el avance del fuego es una estimación aproximada, aún no comprobada con incendios reales.</div>
+  <div>
+    <div class="aviso">Prototipo: terreno, vegetación, viento y focos son datos reales; el avance del fuego es una estimación aproximada, aún no comprobada con incendios reales.</div>
+    <div class="prueba" id="prueba" role="status" hidden><b>Escenario de prueba: viento modificado.</b> El mapa y las alertas no usan el viento real. <button id="pruebaReal" type="button">Volver al viento real</button></div>
+  </div>
   <main>
     <section class="mapa" aria-label="Mapa">
       <div class="lienzo">
