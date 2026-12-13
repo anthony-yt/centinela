@@ -321,11 +321,15 @@ function tiempo(){
   let a=0;for(let i=0;i<W*H;i++)if(tipo[i]===0)a+=probT(i,S.t);$('kA').textContent=Math.round(a*HA).toLocaleString('es-PE');
   S.sucio=true;
 }
+// distancia real (km) del foco más cercano a un lugar
+const kmFoco=a=>S.focos.length?Math.min(...S.focos.map(q=>Math.hypot(q.x-a.x,q.y-a.y)))*R.celdaKm:null;
+// el usuario cambió el viento en "Probar otro viento"
+const vientoDePrueba=()=>!!S.real&&(S.vel!==S.real[0]||S.dir!==Math.round(S.real[1]/45)*45%360);
 function porque(top){const e=top.e,a=top.a;
   if(top.n.o>1){$('porqueD').style.display='none';return;}
   $('porqueD').style.display='';
-  let d=1e9;S.focos.forEach(q=>{d=Math.min(d,Math.hypot(q.x-a.x,q.y-a.y)*R.celdaKm);});
-  $('porqueT').textContent=`Calculamos ${N} escenarios posibles del avance del fuego: en ${Math.round(e.prob*N)} llega a ${a.nombre}`+(e.eta!==null?`, casi siempre en ${hm(e.lo)} a ${hm(e.hi)}`:'')+`. El foco más cercano está a ${d<1e9?d.toFixed(1):'—'} km, con viento del ${DIRN[S.dir]} a ${S.vel.toFixed(1)} m/s y humedad de ${S.hr} %. Es una estimación aproximada, aún no comprobada con incendios reales: úsala para decidir qué atender primero, no como hora exacta.`;
+  const d=kmFoco(a);
+  $('porqueT').textContent=`Calculamos ${N} escenarios posibles del avance del fuego: en ${Math.round(e.prob*N)} llega a ${a.nombre}`+(e.eta!==null?`, casi siempre en ${hm(e.lo)} a ${hm(e.hi)}`:'')+`. El foco más cercano está a ${d===null?'—':d.toFixed(1)} km, con viento del ${DIRN[S.dir]} a ${S.vel.toFixed(1)} m/s y humedad de ${S.hr} %. Es una estimación aproximada, aún no comprobada con incendios reales: úsala para decidir qué atender primero, no como hora exacta.`;
 }
 function vigilar(f){ // el agente avisa cuando algo empeora, pero no actúa solo
   const cur={};f.forEach(o=>cur[o.a.id]=o.n.o);
@@ -336,6 +340,7 @@ function vigilar(f){ // el agente avisa cuando algo empeora, pero no actúa solo
 $('agOk').onclick=()=>{$('agente').classList.remove('v');if(!$('alerta').disabled)$('alerta').click();};
 $('agNo').onclick=()=>$('agente').classList.remove('v');
 function paneles(){
+  $('prueba').hidden=!vientoDePrueba();
   $('velO').textContent=S.vel.toFixed(1)+' m/s';$('dir').value=String(S.dir);$('vel').value=S.vel;$('pbO').textContent=Math.round(S.pb*100)+' %';
   const v=S.real,p=R.pasadas[S.pas];
   $('era').textContent=S.manual?'Foco colocado a mano.':S.vivo?`Datos en vivo del simulador (actualización n.° ${S.vivo.secuencia}, dato de las ${reloj(0)} hora de Perú). Los tiempos se cuentan desde ese dato. Viento: ${v[0]} m/s del ${DIRN[Math.round(v[1]/45)*45%360]}, humedad ${v[2]} %.`:(p.real?'':'No hay detecciones guardadas de esta zona: foco de ejemplo. ')+`Los tiempos se cuentan desde esta detección. Viento ERA5: ${v[0]} m/s del ${DIRN[Math.round(v[1]/45)*45%360]}, humedad ${v[2]} %.`;
@@ -385,15 +390,16 @@ function coord(x,y){const S2=R.sitios.filter(q=>q.lat!==undefined);if(S2.length<
 function copiar(t,ok){const fin=()=>toast(ok,false);if(navigator.clipboard)navigator.clipboard.writeText(t).then(fin,()=>{});else{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();fin();}}
 // ===== Alerta con confirmación y deshacer =====
 const hora=()=>new Date().toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'});
+const marcaPrueba=()=>vientoDePrueba()?'*** ESCENARIO DE PRUEBA: viento modificado a mano, no es el real ***\n':'';
 function msgM(){
   const f=ACT.map(a=>({a,e:eta(a)})).map(o=>({...o,n:nivel(o.e)})).filter(o=>o.n.o<=1).sort((p,q)=>p.n.o-q.n.o);
-  return `ALERTA DE INCENDIO FORESTAL (prototipo)\n${hora()} · ${R.muni}\nViento del ${DIRN[S.dir]}, ${S.vel.toFixed(1)} m/s.\n\n`+f.map(({a,e,n})=>`${n.t.toUpperCase()}: ${a.nombre}, fuego a ${e.dkm.toFixed(1)} km en ~${hm(e.eta)}`).join('\n')+`\n\nSolicitado: activar evacuación preventiva y confirmar recepción.`;
+  return marcaPrueba()+`ALERTA DE INCENDIO FORESTAL (prototipo)\n${hora()} · ${R.muni}\nViento del ${DIRN[S.dir]}, ${S.vel.toFixed(1)} m/s.\n\n`+f.map(({a,e,n})=>`${n.t.toUpperCase()}: ${a.nombre}, foco más cercano a ${kmFoco(a)===null?'—':kmFoco(a).toFixed(1)} km, el fuego llega en ~${hm(e.eta)}`).join('\n')+`\n\nSolicitado: activar evacuación preventiva y confirmar recepción.`;
 }
 function msgB(){
   if(!BASE)return 'SOLICITUD DE DESPACHO (prototipo)\nNo hay una base de bomberos registrada en esta zona.';
   let d=1e9;S.focos.forEach(q=>{d=Math.min(d,Math.hypot(q.x-BASE.x,q.y-BASE.y)*R.celdaKm);});
   const r=proteger(),cf=coordFoco();
-  return `SOLICITUD DE DESPACHO (prototipo)\n${hora()} · ${BASE.nombre}\nFoco a ${d.toFixed(1)} km de la base (~${Math.round(d*1.4/30*60)} min).`+(cf?`\nCoordenadas del foco más cercano a la base: ${cf}`:'')+`\n\nProteger primero:\n`+(r.length?r.map(o=>`- ${o.a.nombre}, ~${hm(o.e.eta)}`).join('\n'):'- Sin puntos críticos en riesgo.');
+  return marcaPrueba()+`SOLICITUD DE DESPACHO (prototipo)\n${hora()} · ${BASE.nombre}\nFoco a ${d.toFixed(1)} km de la base (~${Math.round(d*1.4/30*60)} min).`+(cf?`\nCoordenadas del foco más cercano a la base: ${cf}`:'')+`\n\nProteger primero:\n`+(r.length?r.map(o=>`- ${o.a.nombre}, ~${hm(o.e.eta)}`).join('\n'):'- Sin puntos críticos en riesgo.');
 }
 let tT=null,envio=null;
 // #12: el aviso con "Deshacer" no se cierra solo; además cualquier envío se puede anular desde el historial
@@ -410,8 +416,9 @@ function pintarHist(){const ul=$('histL');ul.innerHTML='';
     ul.appendChild(li);});}
 function anular(o){if(!o||o.anul)return;o.anul=true;if(S.ult===o)S.ult=null;reg('Anulado: '+o.base);toast('Anulado: '+o.base+'.',false);}
 const abrir=(t,x,e)=>{$('mt').textContent=t;$('mx').textContent=x;envio=e;$('mf').classList.add('abierto');$('vol').focus();};
-$('alerta').onclick=()=>abrir('Confirmar alerta',msgM(),'Alerta registrada (prueba, no se envió a nadie)');
-$('despacho').onclick=()=>abrir('Confirmar despacho',msgB(),'Despacho registrado (prueba, no se envió a nadie)');
+const enPrueba=t=>vientoDePrueba()?t+' · viento de prueba':t;
+$('alerta').onclick=()=>abrir(enPrueba('Confirmar alerta'),msgM(),enPrueba('Alerta registrada (prueba, no se envió a nadie)'));
+$('despacho').onclick=()=>abrir(enPrueba('Confirmar despacho'),msgB(),enPrueba('Despacho registrado (prueba, no se envió a nadie)'));
 $('copC').onclick=()=>{const c=coordFoco(),de=BASE?'Foco más cercano a '+BASE.nombre:'Foco detectado';
   copiar(c?`${de}: ${c}`:'Sin foco',c?`Coordenadas copiadas: ${de}.`:'No hay foco para copiar.');};
 $('cop').onclick=()=>copiar($('mx').textContent,'Mensaje copiado.');
@@ -457,6 +464,7 @@ $('dir').onchange=e=>{S.dir=+e.target.value;ref(true);};
 $('vel').oninput=e=>{S.vel=+e.target.value;$('velO').textContent=S.vel.toFixed(1)+' m/s';dif(()=>ref(true));};
 $('pb').oninput=e=>{S.pb=+e.target.value/100;$('pbO').textContent=Math.round(S.pb*100)+' %';dif(()=>ref(true));};
 $('real').onclick=()=>{const v=S.real;S.vel=v[0];S.dir=Math.round(v[1]/45)*45%360;S.hr=v[2];ref(true);};
+$('pruebaReal').onclick=()=>$('real').click();
 $('t').oninput=e=>{S.t=+e.target.value;S.anim=false;iconoPlay();heat();tiempo();};
 cv.onclick=e=>{if(S.v3||S.arr){S.arr=false;return;}const r=cv.getBoundingClientRect(),sc=Math.max(r.width/cv.width,r.height/cv.height),ox=(r.width-cv.width*sc)/2,oy=(r.height-cv.height*sc)/2,x=Math.floor(((e.clientX-r.left-ox)/sc-S.pan.x)/(S.zoom*PX)),y=Math.floor(((e.clientY-r.top-oy)/sc-S.pan.y)/(S.zoom*PX));
   if(x<0||y<0||x>=W||y>=H||tipo[y*W+x]!==0||veg[y*W+x]===0){toast('Ahí no hay vegetación.',false);return;}S.focos=[{x,y}];S.manual=true;ref(true);};
@@ -503,7 +511,7 @@ function recibirVivo(d){if(!d||!d.zona)return;VIVO.visto=Date.now();
   if(d.secuencia!==VIVO.seq){VIVO.seq=d.secuencia;VIVO.cambio=Date.now();VIVO.dato=d;aplicarVivo();}
   pintarVivo();}
 function aplicarVivo(){const d=VIVO.dato;if(!d||VIVO.pausa||d.zona!==R.id)return;
-  const v=[d.viento.vel,d.viento.dir,d.viento.hr],ant=S.real,probando=ant&&(S.vel!==ant[0]||S.dir!==Math.round(ant[1]/45)*45%360);
+  const v=[d.viento.vel,d.viento.dir,d.viento.hr],probando=vientoDePrueba();
   S.real=v;if(!probando){S.vel=v[0];S.dir=Math.round(v[1]/45)*45%360;S.hr=v[2];} // si el usuario está probando otro viento, no se lo cambiamos
   if(!S.manual)S.focos=d.focos.filter(f=>f.x>=0&&f.y>=0&&f.x<W&&f.y<H).map(f=>({x:Math.round(f.x),y:Math.round(f.y),frp:f.frp}));
   S.vivo=d;ref(true);}
