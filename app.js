@@ -18,6 +18,7 @@ const dentro=s=>s&&s.x>=0&&s.y>=0&&s.x<W&&s.y<H;
 
 // ===== Zona =====
 function cargarRegion(k){
+  document.querySelector('details.v').open=false; // #16: el viento de prueba no pasa a otra región
   S.reg=k; R=DATA.regiones[k]; W=R.W; H=R.H; HA=R.celdaKm*R.celdaKm*100;
   S.pb=R.pb||0.22; $('pb').value=Math.round(S.pb*100);
   cls=Uint8Array.from(R.cls.split('').map(Number)); elev=Float32Array.from(R.elev);
@@ -294,7 +295,10 @@ function dibujar(ts){
 }
 function brujula(){
   const _sc=Math.max(cv.clientWidth/cv.width,cv.clientHeight/cv.height)||1,CX0=Math.max(0,(cv.width-cv.clientWidth/_sc)/2),CY0=Math.max(0,(cv.height-cv.clientHeight/_sc)/2);
-  const ang=((S.dir+180)%360)*Math.PI/180,bx=CX0+46*Z,by=CY0+46*Z;
+  let ang=((S.dir+180)%360)*Math.PI/180;const bx=CX0+46*Z,by=CY0+46*Z;
+  if(S.v3){ // #16: en 3D la flecha sigue el giro e inclinación del mapa (misma proyección que P3)
+    const fx=Math.sin(ang),fy=-Math.cos(ang),c=Math.cos(S.rot),sn=Math.sin(S.rot);
+    ang=Math.atan2(fx*c-fy*sn,-(fx*sn+fy*c)*S.tilt);}
   cx.save();cx.translate(bx,by);cx.shadowColor='rgba(0,0,0,.25)';cx.shadowBlur=10*Z;cx.fillStyle='rgba(255,255,255,.96)';cx.beginPath();cx.arc(0,0,30*Z,0,6.3);cx.fill();cx.restore();
   cx.save();cx.translate(bx,by);cx.scale(Z,Z);cx.rotate(ang);cx.fillStyle='#1D4ED8';cx.beginPath();cx.moveTo(0,-21);cx.lineTo(10,2);cx.lineTo(3.5,2);cx.lineTo(3.5,19);cx.lineTo(-3.5,19);cx.lineTo(-3.5,2);cx.lineTo(-10,2);cx.closePath();cx.fill();cx.restore();
   cx.font=`bold ${13*Z}px "Segoe UI",sans-serif`;cx.textAlign='left';cx.lineJoin='round';cx.lineWidth=4*Z;cx.strokeStyle='rgba(255,255,255,.95)';
@@ -388,6 +392,9 @@ $('mh').onclick=e=>{if(e.target.id==='mh')$('mh').classList.remove('abierto');};
 const CUENTAS={tam:{rol:'m',zonas:[0],n:'Defensa Civil · Tambopata'},b70:{rol:'b',zonas:[0],n:'Bomberos N° 70'},cp:{rol:'m',zonas:[1],n:'Defensa Civil · Coronel Portillo'},b46:{rol:'b',zonas:[1],n:'Bomberos N° 46'},pic:{rol:'m',zonas:[2],n:'Defensa Civil · Picota'},demo:{rol:'m',zonas:[0,1,2],n:'Demostración',demo:true}};
 function pref(){try{if(S.cuenta)localStorage.setItem('centinela_'+S.cuentaId,JSON.stringify({fondo:S.fondo,v3:S.v3,capas:S.capas}));}catch(_){}}
 $('entrar').onclick=()=>{
+  const fal=!$('usu').value.trim()?'usu':!$('pwd').value?'pwd':null;
+  if(fal){$('cerrada').textContent='Escribe tu usuario y contraseña para ingresar.';$('cerrada').classList.add('v','err');$(fal).focus();return;}
+  $('cerrada').classList.remove('v','err');
   const id=$('inst').value,a=CUENTAS[id];S.cuenta=a;S.cuentaId=id;
   let pr=null;try{pr=JSON.parse(localStorage.getItem('centinela_'+id)||'null');}catch(_){}
   if(pr){S.fondo=pr.fondo||'natural';Object.assign(S.capas,pr.capas||{});}
@@ -400,7 +407,12 @@ $('entrar').onclick=()=>{
   $('usr').dataset.n=a.n;$('usr').textContent=a.n+' · '+$('usu').value;$('salir').style.display='';$('login').classList.add('oculto');
   if(pr)toast('Recordamos tu vista anterior.',false);
 };
-$('salir').onclick=()=>{$('login').classList.remove('oculto');$('pwd').focus();};
+$('salir').onclick=()=>{ // #15: cerrar sesión de verdad y avisarlo
+  const n=$('usr').dataset.n||'tu cuenta';
+  S.anim=false;iconoPlay();$('mf').classList.remove('abierto');$('mh').classList.remove('abierto');$('toast').classList.remove('v');
+  $('usu').value='';$('pwd').value='';$('usr').textContent='';delete $('usr').dataset.n;$('salir').style.display='none';
+  $('cerrada').textContent=`Sesión cerrada (${n}). Ingresa de nuevo para continuar.`;$('cerrada').classList.remove('err');$('cerrada').classList.add('v');
+  $('login').classList.remove('oculto');$('usu').focus();};
 $('pwd').onkeydown=$('usu').onkeydown=e=>{if(e.key==='Enter')$('entrar').click();};
 $('vol').onclick=()=>$('mf').classList.remove('abierto');
 $('mf').onclick=e=>{if(e.target.id==='mf')$('mf').classList.remove('abierto');};
