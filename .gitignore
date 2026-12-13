@@ -6,3 +6,7 @@ __pycache__/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Generado por simulador/simulador.py
+datos_vivos.js
+datos_vivos.js.tmp

@@ -39,7 +39,7 @@ function cargarRegion(k){
   R.pasadas.forEach((p,j)=>{const n=p.focos.filter(f=>f.dentro).length;if(!n)return;const o=document.createElement('option');o.value=j;
     o.textContent=p.real?`${p.fecha.slice(8)} ago, ${reloj0(p)} (hora de Perú) · ${n} foco${n>1?'s':''}`:'Foco de ejemplo (sin detecciones guardadas)';sel.appendChild(o);});
   let mj=0,mxf=-1;R.pasadas.forEach((p,j)=>{const m=Math.max(...p.focos.filter(f=>f.dentro).map(f=>f.frp),-1);if(m>mxf){mxf=m;mj=j;}});
-  sel.value=mj; cargarPasada(mj);
+  sel.value=mj; cargarPasada(mj); aplicarVivo(); pintarVivo();
 }
 function reloj0(p){const m=((parseInt(p.hora.slice(0,2),10)*60+parseInt(p.hora.slice(2),10)-300)%1440+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
 const VEGC={0:[58,140,222],1:[27,110,52],2:[168,198,78],3:[110,175,170],4:[236,205,92],5:[146,168,58],6:[148,148,160],7:[206,172,132],8:[240,242,245]};
@@ -91,7 +91,7 @@ function leyF(){const el=$('leyF');if(!el)return;
   else el.innerHTML='';}
 function idxV(p){const d=(new Date(p.fecha+'T00:00:00Z')-new Date(R.viento[0][4]+':00Z'))/36e5;return Math.max(0,Math.min(R.viento.length-1,Math.round(d+parseInt(p.hora.slice(0,2),10))));}
 function cargarPasada(j){
-  S.pas=j; S.manual=false; const p=R.pasadas[j];
+  S.pas=j; S.manual=false; S.vivo=null; const p=R.pasadas[j];
   S.focos=p.focos.filter(f=>f.dentro).map(f=>({x:Math.round(f.x),y:Math.round(f.y),frp:f.frp}));
   const v=R.viento[idxV(p)]; S.real=v; S.vel=v[0]; S.dir=Math.round(v[1]/45)*45%360; S.hr=v[2];
   S.t=Math.min(S.t,HORIZ); ref(true);
@@ -143,7 +143,7 @@ function nivel(e){
   if(e.prob>=0.1)return{t:'Vigilar',c:'azul',o:2};
   return{t:'Sin riesgo',c:'verde',o:3};
 }
-function reloj(min){const p=R.pasadas[S.pas];if(!p||!p.real)return null;const m=((parseInt(p.hora.slice(0,2),10)*60+parseInt(p.hora.slice(2),10)-300+min)%1440+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
+function reloj(min){const p=R.pasadas[S.pas],h=S.vivo?S.vivo.hora_dato.slice(11,13)+S.vivo.hora_dato.slice(14,16):p&&p.real?p.hora:null;if(!h)return null;const m=((parseInt(h.slice(0,2),10)*60+parseInt(h.slice(2),10)-300+min)%1440+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
 const hm=m=>m===null?'—':m<60?`${m} min`:`${Math.floor(m/60)} h${m%60?' '+String(m%60).padStart(2,'0')+' min':''}`;
 
 // ===== Dibujo =====
@@ -338,7 +338,7 @@ $('agNo').onclick=()=>$('agente').classList.remove('v');
 function paneles(){
   $('velO').textContent=S.vel.toFixed(1)+' m/s';$('dir').value=String(S.dir);$('vel').value=S.vel;$('pbO').textContent=Math.round(S.pb*100)+' %';
   const v=S.real,p=R.pasadas[S.pas];
-  $('era').textContent=S.manual?'Foco colocado a mano.':(p.real?'':'No hay detecciones guardadas de esta zona: foco de ejemplo. ')+`Los tiempos se cuentan desde esta detección. Viento ERA5: ${v[0]} m/s del ${DIRN[Math.round(v[1]/45)*45%360]}, humedad ${v[2]} %.`;
+  $('era').textContent=S.manual?'Foco colocado a mano.':S.vivo?`Datos en vivo del simulador (actualización n.° ${S.vivo.secuencia}, dato de las ${reloj(0)} hora de Perú). Los tiempos se cuentan desde ese dato. Viento: ${v[0]} m/s del ${DIRN[Math.round(v[1]/45)*45%360]}, humedad ${v[2]} %.`:(p.real?'':'No hay detecciones guardadas de esta zona: foco de ejemplo. ')+`Los tiempos se cuentan desde esta detección. Viento ERA5: ${v[0]} m/s del ${DIRN[Math.round(v[1]/45)*45%360]}, humedad ${v[2]} %.`;
   const f=ACT.map(a=>({a,e:eta(a)})).map(o=>({...o,n:nivel(o.e)})).sort((p,q)=>p.n.o-q.n.o||((p.e.eta??9e9)-(q.e.eta??9e9)));
   const top=f[0];
   vigilar(f);document.body.classList.toggle('emerg',top.n.o===0);
@@ -452,7 +452,7 @@ $('und').onclick=()=>anular(S.ult);
 const dif=fn=>{clearTimeout(S._d);S._d=setTimeout(fn,120);};
 $('zona').innerHTML=DATA.regiones.map((r,k)=>`<option value="${k}">${r.nombre}</option>`).join('');
 $('zona').onchange=e=>{S.anim=false;iconoPlay();cargarRegion(+e.target.value);};
-$('pas').onchange=e=>{cargarPasada(+e.target.value);};
+$('pas').onchange=e=>{cargarPasada(+e.target.value);if(VIVO.visto)pausarVivo(true);}; // elegir una detección guardada pausa los datos en vivo
 $('dir').onchange=e=>{S.dir=+e.target.value;ref(true);};
 $('vel').oninput=e=>{S.vel=+e.target.value;$('velO').textContent=S.vel.toFixed(1)+' m/s';dif(()=>ref(true));};
 $('pb').oninput=e=>{S.pb=+e.target.value/100;$('pbO').textContent=Math.round(S.pb*100)+' %';dif(()=>ref(true));};
@@ -492,6 +492,29 @@ const rol=r=>{document.body.classList.toggle('bomb',r==='b');$('rM').setAttribut
 $('rM').onclick=()=>rol('m');$('rB').onclick=()=>rol('b');
 $('tec').onclick=()=>document.body.classList.toggle('tecnico');
 $('emgV').onclick=()=>{const v=document.body.classList.toggle('vertodo');$('emgV').textContent=v?'Ocultar de nuevo':'Mostrar lo oculto';$('emgV').setAttribute('aria-pressed',v);}; // #14
+
+// ===== Datos en vivo (tarea 8) =====
+// simulador/simulador.py reescribe datos_vivos.js cada cierto tiempo. Se relee con una etiqueta <script>
+// (fetch no puede leer archivos locales al abrir index.html con doble clic). Si el archivo no existe, no pasa nada.
+const VIVO={seq:null,visto:0,cambio:0,pausa:false,dato:null};
+function leerVivo(){const s=document.createElement('script');s.src='datos_vivos.js?t='+Date.now();
+  s.onload=()=>{s.remove();recibirVivo(window.CENTINELA_VIVO);};s.onerror=()=>{s.remove();pintarVivo();};document.head.appendChild(s);}
+function recibirVivo(d){if(!d||!d.zona)return;VIVO.visto=Date.now();
+  if(d.secuencia!==VIVO.seq){VIVO.seq=d.secuencia;VIVO.cambio=Date.now();VIVO.dato=d;aplicarVivo();}
+  pintarVivo();}
+function aplicarVivo(){const d=VIVO.dato;if(!d||VIVO.pausa||d.zona!==R.id)return;
+  const v=[d.viento.vel,d.viento.dir,d.viento.hr],ant=S.real,probando=ant&&(S.vel!==ant[0]||S.dir!==Math.round(ant[1]/45)*45%360);
+  S.real=v;if(!probando){S.vel=v[0];S.dir=Math.round(v[1]/45)*45%360;S.hr=v[2];} // si el usuario está probando otro viento, no se lo cambiamos
+  if(!S.manual)S.focos=d.focos.filter(f=>f.x>=0&&f.y>=0&&f.x<W&&f.y<H).map(f=>({x:Math.round(f.x),y:Math.round(f.y),frp:f.frp}));
+  S.vivo=d;ref(true);}
+function pintarVivo(){const el=$('vivo');if(!VIVO.visto){el.hidden=true;return;}el.hidden=false;
+  const d=VIVO.dato,quieto=Date.now()-VIVO.cambio>30000,otra=d&&d.zona!==R.id,hm2=t=>new Date(t).toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+  el.classList.toggle('parado',VIVO.pausa||quieto||otra||Date.now()-VIVO.visto>15000);
+  $('vivoT').textContent=VIVO.pausa?'En vivo pausado':otra?'Datos en vivo de otra zona':Date.now()-VIVO.visto>15000?'Simulador detenido':quieto?`Sin datos nuevos desde ${hm2(VIVO.cambio)}`:`En vivo · dato ${d.secuencia} · ${hm2(VIVO.cambio)}`;
+  $('vivoP').textContent=VIVO.pausa?'Seguir':'Pausar';$('vivoP').setAttribute('aria-pressed',VIVO.pausa);}
+function pausarVivo(p){VIVO.pausa=p;if(!p)aplicarVivo();pintarVivo();}
+$('vivoP').onclick=()=>pausarVivo(!VIVO.pausa);
+setInterval(leerVivo,5000);setTimeout(leerVivo,300);
 
 // ===== Bucle de animación =====
 let ult=0;
