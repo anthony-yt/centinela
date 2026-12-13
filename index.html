@@ -28,7 +28,7 @@
     <div class="sub" id="usr"></div><button class="salir" id="salir" style="display:none">Salir</button>
     <div class="seg" id="segRol" role="group" aria-label="Vista"><button id="rM" aria-pressed="true">Municipalidad</button><button id="rB" aria-pressed="false">Bomberos</button></div>
   </header>
-  <div class="aviso">Prototipo: terreno, vegetación, viento y focos son datos reales; la propagación es una simulación ilustrativa, sin calibrar.</div>
+  <div class="aviso">Prototipo: terreno, vegetación, viento y focos son datos reales; el avance del fuego es una estimación aproximada, aún no comprobada con incendios reales.</div>
   <main>
     <section class="mapa" aria-label="Mapa">
       <div class="lienzo">
@@ -66,7 +66,7 @@
       <div class="card estado vista-m" id="cardM">
         <div class="titular" id="titM" aria-live="polite">—</div>
         <details class="porque" id="porqueD"><summary>¿Por qué esta alerta?</summary><p id="porqueT"></p></details>
-        <div class="emg">Modo emergencia: se ocultó lo secundario para decidir más rápido.</div>
+        <div class="emg" id="emg"><span id="emgT">Modo emergencia: ocultamos el detalle técnico, el historial y los datos de la detección para que decidas más rápido.</span> <button class="link" id="emgV" aria-pressed="false">Mostrar lo oculto</button></div>
         <div class="agente" id="agente" role="status"><div><b>Centinela sugiere</b><span id="agT"></span></div><div class="ag-b"><button id="agOk">Preparar alerta</button><button id="agNo">Ahora no</button></div></div>
         <ul class="lista" id="lstM"></ul>
         <button class="btn pri" id="alerta">Preparar alerta</button>
@@ -94,7 +94,7 @@
         <button class="link" id="tec">Detalle técnico</button>
         <div class="tecnico">
           <ul class="lista" id="lstT"></ul>
-          <div class="campo"><label for="pb">Probabilidad base <output id="pbO"></output></label><input id="pb" type="range" min="8" max="60" value="22"></div>
+          <div class="campo"><label for="pb">Facilidad con que se propaga el fuego <output id="pbO"></output></label><input id="pb" type="range" min="8" max="60" value="22"></div>
           <p class="nota">Área esperada a <span id="tT"></span>: <b id="kA"></b> ha. A +2 h, entre <span id="kR"></span> ha (p10–p90).<br><span id="kG"></span></p>
         </div>
         <ul class="bit" id="bit"><li>Sin acciones registradas.</li></ul>
@@ -106,7 +106,8 @@
 
 <div class="modal-f" id="mf" role="dialog" aria-modal="true" aria-labelledby="mt">
   <div class="modal"><h3 id="mt">Confirmar envío</h3><pre id="mx"></pre>
-    <div class="f"><button class="btn" id="vol" style="margin-top:0">Volver</button><button class="btn" id="cop" style="margin-top:0">Copiar mensaje</button><button class="btn pri" id="env" style="margin-top:0">Enviar (simulado)</button></div></div>
+    <p class="nota" id="mnota">Esto es una prueba: el mensaje <b>no llega a nadie</b>, solo queda anotado en el historial. En la versión final llegaría a los contactos de emergencia de tu institución.</p>
+    <div class="f"><button class="btn" id="vol" style="margin-top:0">Volver</button><button class="btn" id="cop" style="margin-top:0">Copiar mensaje</button><button class="btn pri" id="env" style="margin-top:0">Enviar (prueba)</button></div></div>
 </div>
 <div class="modal-f" id="mh" role="dialog" aria-modal="true" aria-labelledby="mht">
   <div class="modal"><h3 id="mht">Historial de acciones</h3><ul class="hist" id="histL"></ul>
