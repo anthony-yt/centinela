@@ -375,14 +375,25 @@ function msgB(){
   return `SOLICITUD DE DESPACHO (prototipo)\n${hora()} · ${BASE.nombre}\nFoco a ${d.toFixed(1)} km de la base (~${Math.round(d*1.4/30*60)} min).\n\nProteger primero:\n`+(r.length?r.map(o=>`- ${o.a.nombre}, ~${hm(o.e.eta)}`).join('\n'):'- Sin puntos críticos en riesgo.');
 }
 let tT=null,envio=null;
-const toast=(t,u)=>{$('toastT').textContent=t;$('und').style.display=u?'':'none';$('toast').classList.add('v');clearTimeout(tT);tT=setTimeout(()=>$('toast').classList.remove('v'),8000);};
-const reg=t=>{S.bit.unshift(`${hora()} · ${$('usr').dataset.n||'Operador'} · ${t}`);const ul=$('bit');ul.innerHTML='';S.bit.slice(0,4).forEach(x=>{const li=document.createElement('li');li.textContent=x;ul.appendChild(li);});};
+// #12: el aviso con "Deshacer" no se cierra solo; además cualquier envío se puede anular desde el historial
+const toast=(t,u)=>{$('toastT').textContent=t;$('und').style.display=u?'':'none';$('toast').classList.add('v');clearTimeout(tT);if(!u)tT=setTimeout(()=>$('toast').classList.remove('v'),8000);};
+$('tcer').onclick=()=>{clearTimeout(tT);$('toast').classList.remove('v');};
+const reg=(t,env)=>{const o={t:`${hora()} · ${$('usr').dataset.n||'Operador'} · ${t}`,base:t,env:!!env,anul:false};S.bit.unshift(o);pintarBit();return o;};
+function pintarBit(){const ul=$('bit');ul.innerHTML='';S.bit.slice(0,4).forEach(x=>{const li=document.createElement('li');li.textContent=x.t+(x.anul?' (anulado)':'');ul.appendChild(li);});
+  if($('mh').classList.contains('abierto'))pintarHist();}
+function pintarHist(){const ul=$('histL');ul.innerHTML='';
+  if(!S.bit.length){ul.innerHTML='<li>Aún no hay acciones en esta sesión.</li>';return;}
+  S.bit.forEach(x=>{const li=document.createElement('li');if(x.anul)li.className='anul';const s=document.createElement('span');s.textContent=x.t;li.appendChild(s);
+    if(x.env&&!x.anul){const b=document.createElement('button');b.textContent='Anular';b.setAttribute('aria-label','Anular: '+x.base);b.onclick=()=>anular(x);li.appendChild(b);}
+    else if(x.anul){const e=document.createElement('em');e.textContent='Anulado';li.appendChild(e);}
+    ul.appendChild(li);});}
+function anular(o){if(!o||o.anul)return;o.anul=true;if(S.ult===o)S.ult=null;reg('Anulado: '+o.base);toast('Anulado: '+o.base+'.',false);}
 const abrir=(t,x,e)=>{$('mt').textContent=t;$('mx').textContent=x;envio=e;$('mf').classList.add('abierto');$('vol').focus();};
 $('alerta').onclick=()=>abrir('Confirmar alerta',msgM(),'Alerta enviada (simulado)');
 $('despacho').onclick=()=>abrir('Confirmar despacho',msgB(),'Despacho solicitado (simulado)');
 $('copC').onclick=()=>{const q=S.focos[0],c=q&&coord(q.x+.5,q.y+.5);copiar(c?c[0].toFixed(5)+', '+c[1].toFixed(5):'Sin foco','Coordenadas copiadas.');};
 $('cop').onclick=()=>copiar($('mx').textContent,'Mensaje copiado.');
-$('hist').onclick=()=>{$('histL').innerHTML=S.bit.length?S.bit.map(x=>`<li>${x}</li>`).join(''):'<li>Aún no hay acciones en esta sesión.</li>';$('mh').classList.add('abierto');};
+$('hist').onclick=()=>{$('mh').classList.add('abierto');pintarHist();};
 $('cerrarH').onclick=()=>$('mh').classList.remove('abierto');
 $('mh').onclick=e=>{if(e.target.id==='mh')$('mh').classList.remove('abierto');};
 const CUENTAS={tam:{rol:'m',zonas:[0],n:'Defensa Civil · Tambopata'},b70:{rol:'b',zonas:[0],n:'Bomberos N° 70'},cp:{rol:'m',zonas:[1],n:'Defensa Civil · Coronel Portillo'},b46:{rol:'b',zonas:[1],n:'Bomberos N° 46'},pic:{rol:'m',zonas:[2],n:'Defensa Civil · Picota'},demo:{rol:'m',zonas:[0,1,2],n:'Demostración',demo:true}};
@@ -404,8 +415,8 @@ $('salir').onclick=()=>{$('login').classList.remove('oculto');$('pwd').focus();}
 $('pwd').onkeydown=$('usu').onkeydown=e=>{if(e.key==='Enter')$('entrar').click();};
 $('vol').onclick=()=>$('mf').classList.remove('abierto');
 $('mf').onclick=e=>{if(e.target.id==='mf')$('mf').classList.remove('abierto');};
-$('env').onclick=()=>{$('mf').classList.remove('abierto');S.ult=envio;reg(envio);toast(envio+'. Puedes deshacerlo.',true);};
-$('und').onclick=()=>{if(S.ult){reg('Anulado: '+S.ult);S.ult=null;toast('Anulado.',false);}};
+$('env').onclick=()=>{$('mf').classList.remove('abierto');S.ult=reg(envio,true);toast(envio+'. Puedes deshacerlo aquí o desde "Ver historial".',true);};
+$('und').onclick=()=>anular(S.ult);
 
 // ===== Controles =====
 const dif=fn=>{clearTimeout(S._d);S._d=setTimeout(fn,120);};

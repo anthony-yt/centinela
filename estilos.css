@@ -96,6 +96,9 @@
   .lcard input, .lcard select { padding:11px; border:1px solid var(--line); border-radius:10px; font:inherit; font-size:14.5px; color:var(--fg); background:#fff; }
   .salir { background:transparent; border:1px solid rgba(255,255,255,.3); color:#E5E7EB; border-radius:999px; padding:5px 12px; margin-right:10px; }
   .hist { list-style:none; margin:0; padding:0; max-height:50vh; overflow:auto; font-size:14px; } .hist li { padding:9px 0; border-top:1px solid var(--line); }
+  .hist li { display:flex; gap:10px; align-items:center; justify-content:space-between; } .hist li.anul span { text-decoration:line-through; color:var(--muted); }
+  .hist button { flex:none; background:#fff; border:1px solid #DC2626; color:#B91C1C; border-radius:8px; padding:4px 10px; font:inherit; font-size:13px; cursor:pointer; }
+  .hist em { flex:none; font-style:normal; font-size:12px; color:var(--muted); }
   .modal-f { position:fixed; inset:0; background:rgba(17,24,39,.55); display:none; place-items:center; z-index:10; }
   .modal-f.abierto { display:grid; }
   .modal { background:#fff; border-radius:16px; width:min(560px,92vw); padding:22px; }
