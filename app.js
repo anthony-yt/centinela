@@ -312,7 +312,7 @@ function porque(top){const e=top.e,a=top.a;
   if(top.n.o>1){$('porqueD').style.display='none';return;}
   $('porqueD').style.display='';
   let d=1e9;S.focos.forEach(q=>{d=Math.min(d,Math.hypot(q.x-a.x,q.y-a.y)*R.celdaKm);});
-  $('porqueT').textContent=`En ${Math.round(e.prob*N)} de ${N} simulaciones el fuego llega a ${a.nombre}`+(e.eta!==null?`, casi siempre en ${hm(e.lo)} a ${hm(e.hi)}`:'')+`. El foco más cercano está a ${d<1e9?d.toFixed(1):'—'} km, con viento del ${DIRN[S.dir]} a ${S.vel.toFixed(1)} m/s y humedad de ${S.hr} %. Es una simulación sin calibrar: sirve para priorizar, no para predecir.`;
+  $('porqueT').textContent=`Calculamos ${N} escenarios posibles del avance del fuego: en ${Math.round(e.prob*N)} llega a ${a.nombre}`+(e.eta!==null?`, casi siempre en ${hm(e.lo)} a ${hm(e.hi)}`:'')+`. El foco más cercano está a ${d<1e9?d.toFixed(1):'—'} km, con viento del ${DIRN[S.dir]} a ${S.vel.toFixed(1)} m/s y humedad de ${S.hr} %. Es una estimación aproximada, aún no comprobada con incendios reales: úsala para decidir qué atender primero, no como hora exacta.`;
 }
 function vigilar(f){ // el agente avisa cuando algo empeora, pero no actúa solo
   const cur={};f.forEach(o=>cur[o.a.id]=o.n.o);
@@ -323,7 +323,7 @@ function vigilar(f){ // el agente avisa cuando algo empeora, pero no actúa solo
 $('agOk').onclick=()=>{$('agente').classList.remove('v');if(!$('alerta').disabled)$('alerta').click();};
 $('agNo').onclick=()=>$('agente').classList.remove('v');
 function paneles(){
-  $('velO').textContent=S.vel.toFixed(1)+' m/s';$('dir').value=String(S.dir);$('vel').value=S.vel;$('pbO').textContent=S.pb.toFixed(2);
+  $('velO').textContent=S.vel.toFixed(1)+' m/s';$('dir').value=String(S.dir);$('vel').value=S.vel;$('pbO').textContent=Math.round(S.pb*100)+' %';
   const v=S.real,p=R.pasadas[S.pas];
   $('era').textContent=S.manual?'Foco colocado a mano.':(p.real?'':'No hay detecciones guardadas de esta zona: foco de ejemplo. ')+`Los tiempos se cuentan desde esta detección. Viento ERA5: ${v[0]} m/s del ${DIRN[Math.round(v[1]/45)*45%360]}, humedad ${v[2]} %.`;
   const f=ACT.map(a=>({a,e:eta(a)})).map(o=>({...o,n:nivel(o.e)})).sort((p,q)=>p.n.o-q.n.o||((p.e.eta??9e9)-(q.e.eta??9e9)));
@@ -378,8 +378,8 @@ let tT=null,envio=null;
 const toast=(t,u)=>{$('toastT').textContent=t;$('und').style.display=u?'':'none';$('toast').classList.add('v');clearTimeout(tT);tT=setTimeout(()=>$('toast').classList.remove('v'),8000);};
 const reg=t=>{S.bit.unshift(`${hora()} · ${$('usr').dataset.n||'Operador'} · ${t}`);const ul=$('bit');ul.innerHTML='';S.bit.slice(0,4).forEach(x=>{const li=document.createElement('li');li.textContent=x;ul.appendChild(li);});};
 const abrir=(t,x,e)=>{$('mt').textContent=t;$('mx').textContent=x;envio=e;$('mf').classList.add('abierto');$('vol').focus();};
-$('alerta').onclick=()=>abrir('Confirmar alerta',msgM(),'Alerta enviada (simulado)');
-$('despacho').onclick=()=>abrir('Confirmar despacho',msgB(),'Despacho solicitado (simulado)');
+$('alerta').onclick=()=>abrir('Confirmar alerta',msgM(),'Alerta registrada (prueba, no se envió a nadie)');
+$('despacho').onclick=()=>abrir('Confirmar despacho',msgB(),'Despacho registrado (prueba, no se envió a nadie)');
 $('copC').onclick=()=>{const q=S.focos[0],c=q&&coord(q.x+.5,q.y+.5);copiar(c?c[0].toFixed(5)+', '+c[1].toFixed(5):'Sin foco','Coordenadas copiadas.');};
 $('cop').onclick=()=>copiar($('mx').textContent,'Mensaje copiado.');
 $('hist').onclick=()=>{$('histL').innerHTML=S.bit.length?S.bit.map(x=>`<li>${x}</li>`).join(''):'<li>Aún no hay acciones en esta sesión.</li>';$('mh').classList.add('abierto');};
@@ -414,7 +414,7 @@ $('zona').onchange=e=>{S.anim=false;iconoPlay();cargarRegion(+e.target.value);};
 $('pas').onchange=e=>{cargarPasada(+e.target.value);};
 $('dir').onchange=e=>{S.dir=+e.target.value;ref(true);};
 $('vel').oninput=e=>{S.vel=+e.target.value;$('velO').textContent=S.vel.toFixed(1)+' m/s';dif(()=>ref(true));};
-$('pb').oninput=e=>{S.pb=+e.target.value/100;$('pbO').textContent=S.pb.toFixed(2);dif(()=>ref(true));};
+$('pb').oninput=e=>{S.pb=+e.target.value/100;$('pbO').textContent=Math.round(S.pb*100)+' %';dif(()=>ref(true));};
 $('real').onclick=()=>{const v=S.real;S.vel=v[0];S.dir=Math.round(v[1]/45)*45%360;S.hr=v[2];ref(true);};
 $('t').oninput=e=>{S.t=+e.target.value;S.anim=false;iconoPlay();heat();tiempo();};
 cv.onclick=e=>{if(S.v3||S.arr){S.arr=false;return;}const r=cv.getBoundingClientRect(),sc=Math.max(r.width/cv.width,r.height/cv.height),ox=(r.width-cv.width*sc)/2,oy=(r.height-cv.height*sc)/2,x=Math.floor(((e.clientX-r.left-ox)/sc-S.pan.x)/(S.zoom*PX)),y=Math.floor(((e.clientY-r.top-oy)/sc-S.pan.y)/(S.zoom*PX));
@@ -450,6 +450,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')$('mf').classList.re
 const rol=r=>{document.body.classList.toggle('bomb',r==='b');$('rM').setAttribute('aria-pressed',r==='m');$('rB').setAttribute('aria-pressed',r==='b');};
 $('rM').onclick=()=>rol('m');$('rB').onclick=()=>rol('b');
 $('tec').onclick=()=>document.body.classList.toggle('tecnico');
+$('emgV').onclick=()=>{const v=document.body.classList.toggle('vertodo');$('emgV').textContent=v?'Ocultar de nuevo':'Mostrar lo oculto';$('emgV').setAttribute('aria-pressed',v);}; // #14
 
 // ===== Bucle de animación =====
 let ult=0;
