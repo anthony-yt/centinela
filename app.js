@@ -315,7 +315,7 @@ function brujula(){
 }
 
 // ===== Paneles =====
-const tl=()=>{const m=Math.round(S.t),r=reloj(m),b=m===0?'Detección':m<60?`+${m} min`:`+${Math.floor(m/60)} h${m%60?' '+String(m%60).padStart(2,'0'):''}`;return r?`${b} · ${r}`:b;};
+const tl=()=>{const m=Math.round(S.t),r=reloj(m),b=m===0?'Detección':m<60?`+${m} min`:`+${Math.floor(m/60)} h${m%60?' '+String(m%60).padStart(2,'0'):''}`;return `Vista mapa: ${b}${r?' · '+r:''}`;};
 function tiempo(){
   $('tl').textContent=tl();$('t').value=S.t;$('tT').textContent=tl();
   let a=0;for(let i=0;i<W*H;i++)if(tipo[i]===0)a+=probT(i,S.t);$('kA').textContent=Math.round(a*HA).toLocaleString('es-PE');
@@ -347,12 +347,13 @@ function paneles(){
   const f=ACT.map(a=>({a,e:eta(a)})).map(o=>({...o,n:nivel(o.e)})).sort((p,q)=>p.n.o-q.n.o||((p.e.eta??9e9)-(q.e.eta??9e9)));
   const top=f[0];
   vigilar(f);document.body.classList.toggle('emerg',top.n.o===0);
-  $('cardM').className='card estado vista-m e-'+(top.n.o<=1?top.n.c:'verde');
-  $('titM').className='titular '+(top.n.o<=1?top.n.c:'verde');
-  $('titM').innerHTML=top.n.o<=1?`${top.a.nombre}<small>${top.n.t} · el fuego llega ${top.e.lo!==null&&top.e.hi>top.e.lo?'entre '+hm(top.e.lo)+' y '+hm(top.e.hi):'en ~'+hm(top.e.eta)}</small>${reloj(top.e.lo??0)?'<small class="hr">hacia las '+reloj(top.e.lo)+(top.e.hi>top.e.lo?' a '+reloj(top.e.hi):'')+' (hora de Perú)</small>':''}`:`Sin puntos críticos en riesgo<small>Mantener vigilancia</small>`;
+  const activo=top&&top.n.o<=2;
+  $('cardM').className='card estado vista-m e-'+(activo?top.n.c:'verde');
+  $('titM').className='titular '+(activo?top.n.c:'verde');
+  $('titM').innerHTML=activo?`${top.n.t}: ${top.a.nombre}<small>Llegada más probable: ~${hm(top.e.eta)}</small>${reloj(top.e.eta??0)&&top.e.eta!==null?'<small class="hr">hacia las '+reloj(top.e.eta)+' (hora de Perú)</small>':''}`:`Sin puntos críticos en riesgo<small>Mantener vigilancia</small>`;
   porque(top);
   const ul=$('lstM');ul.innerHTML='';
-  f.forEach(({a,e,n})=>{const li=document.createElement('li');li.className='fila';li.innerHTML=`${svg(a.id)}<div class="n">${a.nombre}</div><div class="t ${n.c}"><span>${n.t}</span>${e.eta!==null&&n.o<=2?hm(e.eta):''}</div>`;ul.appendChild(li);});
+  f.forEach(({a,e,n})=>{const li=document.createElement('li');li.className='fila';li.innerHTML=`${svg(a.id)}<div class="n">${a.nombre}</div><div class="t ${n.c}"><span>${n.t}</span>${e.eta!==null&&n.o<=2?'Llegada ~'+hm(e.eta):''}</div>`;ul.appendChild(li);});
   $('alerta').disabled=top.n.o>1;
   const lt=$('lstT');lt.innerHTML='';f.forEach(({a,e})=>{const li=document.createElement('li');li.className='fila';li.innerHTML=`<div>${a.nombre}</div><div>${Math.round(e.prob*100)} %</div>`;lt.appendChild(li);});
   const ar=S.ens.map(r=>{let c=0;for(let i=0;i<W*H;i++)if(r[i]<=8)c++;return c*HA;}).sort((a,b)=>a-b);
@@ -390,16 +391,22 @@ function coord(x,y){const S2=R.sitios.filter(q=>q.lat!==undefined);if(S2.length<
 function copiar(t,ok){const fin=()=>toast(ok,false);if(navigator.clipboard)navigator.clipboard.writeText(t).then(fin,()=>{});else{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();fin();}}
 // ===== Alerta con confirmación y deshacer =====
 const hora=()=>new Date().toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'});
+function horaEscenario(){
+  const p=R.pasadas[S.pas],h0=reloj(0);
+  if(S.vivo&&h0)return `Dato en vivo: ${h0} (hora de Perú) · Emitido: ${hora()}`;
+  if(!S.manual&&p&&p.real&&h0)return `Detección: ${p.fecha.slice(8)} ago, ${h0} (hora de Perú) · Emitido: ${hora()}`;
+  return `Hora de emisión: ${hora()}`;
+}
 const marcaPrueba=()=>vientoDePrueba()?'*** ESCENARIO DE PRUEBA: viento modificado a mano, no es el real ***\n':'';
 function msgM(){
   const f=ACT.map(a=>({a,e:eta(a)})).map(o=>({...o,n:nivel(o.e)})).filter(o=>o.n.o<=1).sort((p,q)=>p.n.o-q.n.o);
-  return marcaPrueba()+`ALERTA DE INCENDIO FORESTAL (prototipo)\n${hora()} · ${R.muni}\nViento del ${DIRN[S.dir]}, ${S.vel.toFixed(1)} m/s.\n\n`+f.map(({a,e,n})=>`${n.t.toUpperCase()}: ${a.nombre}, foco más cercano a ${kmFoco(a)===null?'—':kmFoco(a).toFixed(1)} km, el fuego llega en ~${hm(e.eta)}`).join('\n')+`\n\nSolicitado: activar evacuación preventiva y confirmar recepción.`;
+  return marcaPrueba()+`ALERTA DE INCENDIO FORESTAL (prototipo)\n${horaEscenario()} · ${R.muni}\nViento del ${DIRN[S.dir]}, ${S.vel.toFixed(1)} m/s.\n\n`+f.map(({a,e,n})=>`${n.t.toUpperCase()}: ${a.nombre}, foco más cercano a ${kmFoco(a)===null?'—':kmFoco(a).toFixed(1)} km, llegada más probable en ~${hm(e.eta)}${reloj(e.eta??0)&&e.eta!==null?' (hacia las '+reloj(e.eta)+')':''}`).join('\n')+`\n\nSolicitado: activar evacuación preventiva y confirmar recepción.`;
 }
 function msgB(){
   if(!BASE)return 'SOLICITUD DE DESPACHO (prototipo)\nNo hay una base de bomberos registrada en esta zona.';
   let d=1e9;S.focos.forEach(q=>{d=Math.min(d,Math.hypot(q.x-BASE.x,q.y-BASE.y)*R.celdaKm);});
   const r=proteger(),cf=coordFoco();
-  return marcaPrueba()+`SOLICITUD DE DESPACHO (prototipo)\n${hora()} · ${BASE.nombre}\nFoco a ${d.toFixed(1)} km de la base (~${Math.round(d*1.4/30*60)} min).`+(cf?`\nCoordenadas del foco más cercano a la base: ${cf}`:'')+`\n\nProteger primero:\n`+(r.length?r.map(o=>`- ${o.a.nombre}, ~${hm(o.e.eta)}`).join('\n'):'- Sin puntos críticos en riesgo.');
+  return marcaPrueba()+`SOLICITUD DE DESPACHO (prototipo)\n${horaEscenario()} · ${BASE.nombre}\nFoco a ${d.toFixed(1)} km de la base (~${Math.round(d*1.4/30*60)} min).`+(cf?`\nCoordenadas del foco más cercano a la base: ${cf}`:'')+`\n\nProteger primero:\n`+(r.length?r.map(o=>`- ${o.a.nombre}, llegada más probable ~${hm(o.e.eta)}${reloj(o.e.eta??0)&&o.e.eta!==null?' (hacia las '+reloj(o.e.eta)+')':''}`).join('\n'):'- Sin puntos críticos en riesgo.');
 }
 let tT=null,envio=null;
 // #12: el aviso con "Deshacer" no se cierra solo; además cualquier envío se puede anular desde el historial
