@@ -97,7 +97,7 @@ function leyF(){const el=$('leyF');if(!el)return;
   else el.innerHTML='';}
 function idxV(p){const d=(new Date(p.fecha+'T00:00:00Z')-new Date(R.viento[0][4]+':00Z'))/36e5;return Math.max(0,Math.min(R.viento.length-1,Math.round(d+parseInt(p.hora.slice(0,2),10))));}
 function cargarPasada(j){
-  S.pas=j; S.manual=false; S.vivo=null; const p=R.pasadas[j];
+  S.pas=j; S.manual=false; S.colocar=false; S.vivo=null; const p=R.pasadas[j]; selManual(false); uiFoco();
   S.focos=p.focos.filter(f=>f.dentro).map(f=>({x:Math.round(f.x),y:Math.round(f.y),frp:f.frp}));
   const v=R.viento[idxV(p)]; S.real=v; S.vel=v[0]; S.dir=Math.round(v[1]/45)*45%360; S.hr=v[2];
   S.t=Math.min(S.t,HORIZ); ref(true);
@@ -472,15 +472,42 @@ $('und').onclick=()=>anular(S.ult);
 const dif=fn=>{clearTimeout(S._d);S._d=setTimeout(fn,120);};
 $('zona').innerHTML=DATA.regiones.map((r,k)=>`<option value="${k}">${r.nombre}</option>`).join('');
 $('zona').onchange=e=>{S.anim=false;iconoPlay();cargarRegion(+e.target.value);};
-$('pas').onchange=e=>{cargarPasada(+e.target.value);if(VIVO.visto)pausarVivo(true);}; // elegir una detección guardada pausa los datos en vivo
+$('pas').onchange=e=>{if(e.target.value==='manual')return;cargarPasada(+e.target.value); if(VIVO.visto)pausarVivo(true);}; // elegir una detección guardada pausa los datos en vivo
 $('dir').onchange=e=>{S.dir=+e.target.value;ref(true);};
 $('vel').oninput=e=>{S.vel=+e.target.value;$('velO').textContent=S.vel.toFixed(1)+' m/s';dif(()=>ref(true));};
 $('pb').oninput=e=>{S.pb=+e.target.value/100;$('pbO').textContent=Math.round(S.pb*100)+' %';dif(()=>ref(true));};
 $('real').onclick=()=>{const v=S.real;S.vel=v[0];S.dir=Math.round(v[1]/45)*45%360;S.hr=v[2];ref(true);};
 $('pruebaReal').onclick=()=>$('real').click();
 $('t').oninput=e=>{S.t=+e.target.value;S.anim=false;iconoPlay();heat();tiempo();};
-cv.onclick=e=>{if(S.v3||S.arr){S.arr=false;return;}const r=cv.getBoundingClientRect(),sc=Math.max(r.width/cv.width,r.height/cv.height),ox=(r.width-cv.width*sc)/2,oy=(r.height-cv.height*sc)/2,x=Math.floor(((e.clientX-r.left-ox)/sc-S.pan.x)/(S.zoom*PX)),y=Math.floor(((e.clientY-r.top-oy)/sc-S.pan.y)/(S.zoom*PX));
-  if(x<0||y<0||x>=W||y>=H||tipo[y*W+x]!==0||veg[y*W+x]===0){toast('Ahí no hay vegetación.',false);return;}S.focos=[{x,y}];S.manual=true;ref(true);};
+cv.onclick=e=>{if(S.v3||S.arr){S.arr=false;return;}if(!S.colocar)return;const r=cv.getBoundingClientRect(),sc=Math.max(r.width/cv.width,r.height/cv.height),ox=(r.width-cv.width*sc)/2,oy=(r.height-cv.height*sc)/2,x=Math.floor(((e.clientX-r.left-ox)/sc-S.pan.x)/(S.zoom*PX)),y=Math.floor(((e.clientY-r.top-oy)/sc-S.pan.y)/(S.zoom*PX));
+  if(x<0||y<0||x>=W||y>=H||tipo[y*W+x]!==0||veg[y*W+x]===0){toast('Ahí no hay vegetación.',false);return;}
+  if(!confirm('¿Colocar un foco manual aquí? Se reemplazarán los focos de la detección. Podrás volver con "Volver a la detección".'))return;
+  S.focos=[{x,y}];S.manual=true;S.colocar=false;selManual(true);uiFoco();toast('Foco manual colocado. Usa "Volver a la detección" para recuperar los focos reales.',false);ref(true);};
+/* ===== #1: colocar foco a mano solo en modo explícito ===== */
+function selManual(on){
+  const sel=$('pas'),o=sel.querySelector('option[value="manual"]');
+  if(on){
+    let m=o;
+    if(!m){m=document.createElement('option');m.value='manual';m.textContent='Foco manual (colocado por ti)';sel.appendChild(m);}
+    sel.value='manual';
+  }else if(o){o.remove();sel.value=String(S.pas);}
+}
+function uiFoco(){
+  const c=$('btnColocar'),v=$('btnVolver');if(!c||!v)return;
+  c.textContent=S.colocar?'Cancelar (haz clic en el mapa)':'Colocar foco';
+  c.setAttribute('aria-pressed',!!S.colocar);
+  v.hidden=!S.manual;
+}
+const bC=document.createElement('button');bC.id='btnColocar';bC.type='button';
+const bV=document.createElement('button');bV.id='btnVolver';bV.type='button';bV.textContent='Volver a la detección';bV.hidden=true;
+$('pas').insertAdjacentElement('afterend',bV);$('pas').insertAdjacentElement('afterend',bC);
+bC.onclick=()=>{
+  if(S.v3){toast('Cambia a la vista 2D para colocar un foco.',false);return;}
+  S.colocar=!S.colocar;uiFoco();
+  if(S.colocar)toast('Haz clic en el mapa donde quieres el foco.',false);
+};
+bV.onclick=()=>{cargarPasada(S.pas);aplicarVivo();toast('Volviste a la detección.',false);};
+uiFoco();
 document.querySelectorAll('[name=fondo]').forEach(r=>r.onchange=()=>{S.fondo=r.value;pintarBase();pref();});
 const vista=v=>{S.v3=v;S.zoom=1;S.pan={x:0,y:0};document.body.classList.toggle('v3',v);$('v2').setAttribute('aria-pressed',!v);$('v3').setAttribute('aria-pressed',v);cv.style.cursor=v?'grab':'crosshair';};
 $('v2').onclick=()=>{vista(false);pref();};$('v3').onclick=()=>{vista(true);pref();};
