@@ -13,6 +13,7 @@ const $=id=>document.getElementById(id);
 const COLC={rojo:'#DC2626',ambar:'#D97706',azul:'#1D4ED8',verde:'#15803D'};
 const S={ reg:0, pas:0, dir:270, vel:2, hr:45, pb:0.22, t:120, rapidez:1, anim:false, focos:[], manual:false, ens:null, P:null, ult:null, bit:[], capas:{P:true,R:true,A:true,T:true,V:true,G:false}, sucio:true, fondo:'natural', v3:false, rot:.35, tilt:.62, zoom:1, pan:{x:0,y:0} };
 let R,W,H,HA,cls,elev,tipo,veg,ACT,BASE,baseCv,heatCv,heatCx,sombra;
+let resultadosCargados=null, errorResultados='', intentoResultados=0;
 const cv=$('mapa');let cx=cv.getContext('2d');const cx0=cx;
 const dentro=s=>s&&s.x>=0&&s.y>=0&&s.x<W&&s.y<H;
 
@@ -100,7 +101,7 @@ function cargarPasada(j){
   S.pas=j; S.manual=false; S.colocar=false; S.vivo=null; const p=R.pasadas[j]; selManual(false); uiFoco();
   S.focos=p.focos.filter(f=>f.dentro).map(f=>({x:Math.round(f.x),y:Math.round(f.y),frp:f.frp}));
   const v=R.viento[idxV(p)]; S.real=v; S.vel=v[0]; S.dir=Math.round(v[1]/45)*45%360; S.hr=v[2];
-  S.t=Math.min(S.t,HORIZ); ref(true);
+  S.t=Math.min(S.t,HORIZ); ref();
 }
 
 // ===== Simulación =====
@@ -122,11 +123,39 @@ function corrida(rng){
   return lle;
 }
 function ensamble(){
-  const r=mulberry(777);S.ens=[];S.ensId=(S.ensId||0)+1;for(let n=0;n<N;n++)S.ens.push(corrida(r));
+  const r=mulberry(777);S.ens=[];for(let n=0;n<N;n++)S.ens.push(corrida(r));
   S.P=[];for(let s=0;s<=PASOS;s++){const a=new Float32Array(W*H);for(const run of S.ens)for(let i=0;i<W*H;i++)if(run[i]<=s)a[i]++;for(let i=0;i<W*H;i++)a[i]/=N;S.P.push(a);}
-  isocronas();
 }
-function probT(i,t){const s=t/MIN_PASO,a=Math.min(PASOS,Math.floor(s)),b=Math.min(PASOS,a+1),f=s-a;return S.P[a][i]*(1-f)+S.P[b][i]*f;}
+function probT(i,t){
+  if(S.resultado){
+    const llegada=S.resultado.llegadas[i];
+    return llegada>=0&&llegada<=t?S.resultado.probabilidades[i]:0;
+  }
+  const s=t/MIN_PASO,a=Math.min(PASOS,Math.floor(s)),b=Math.min(PASOS,a+1),f=s-a;
+  return S.P[a][i]*(1-f)+S.P[b][i]*f;
+}
+function etaResultados(celdas){
+  const {probabilidades,llegadas}=S.resultado;
+  let prob=0, eta=null;
+  for(const i of celdas){
+    if(probabilidades[i]>prob||(probabilidades[i]===prob&&prob>0&&llegadas[i]<eta)){
+      prob=probabilidades[i];
+      eta=llegadas[i];
+    }
+  }
+  return {prob,eta};
+}
+function etaSimulacion(celdas){
+  const ts=[];
+  for(const r of S.ens){
+    let m=255;
+    for(const i of celdas)if(r[i]<m)m=r[i];
+    if(m!==255)ts.push(m);
+  }
+  ts.sort((p,q)=>p-q);
+  const q=f=>ts.length?ts[Math.min(ts.length-1,Math.floor(ts.length*f))]*MIN_PASO:null;
+  return {prob:ts.length/N,eta:q(0.5),lo:q(0.2),hi:q(0.8)};
+}
 function eta(s){
   if(!dentro(s))return{prob:0,eta:null,dkm:0};
   if(s._eta&&s._eta.k===S.ensId)return s._eta.v;
@@ -137,10 +166,8 @@ function eta(s){
   const rad=Math.max(RADIO+0.3,dmin+0.5),cel=[];
   for(let y=Math.max(0,Math.floor(cy0-rad));y<=Math.min(H-1,Math.ceil(cy0+rad));y++)for(let x=Math.max(0,Math.floor(cx0-rad));x<=Math.min(W-1,Math.ceil(cx0+rad));x++)
     if(Math.hypot(x-cx0,y-cy0)<=rad&&tipo[y*W+x]===0&&veg[y*W+x]>0)cel.push(y*W+x);
-  const ts=[];let b=0;for(const r of S.ens){let m=255;for(const i of cel)if(r[i]<m)m=r[i];if(m!==255){b++;ts.push(m);}}
-  ts.sort((p,q)=>p-q);
-  const q=f=>ts[Math.min(ts.length-1,Math.floor(ts.length*f))]*MIN_PASO;
-  const v={prob:b/N,eta:ts.length?q(0.5):null,lo:ts.length?q(0.2):null,hi:ts.length?q(0.8):null,dkm:Math.max(0.8,rad*R.celdaKm)};
+  const v=S.resultado?etaResultados(cel):etaSimulacion(cel);
+  v.dkm=Math.max(0.8,rad*R.celdaKm);
   s._eta={k:S.ensId,v};return v;
 }
 function nivel(e){
@@ -149,7 +176,7 @@ function nivel(e){
   if(e.prob>=0.1)return{t:'Vigilar',c:'azul',o:2};
   return{t:'Sin riesgo',c:'verde',o:3};
 }
-function reloj(min){const p=R.pasadas[S.pas],h=S.vivo?S.vivo.hora_dato.slice(11,13)+S.vivo.hora_dato.slice(14,16):p&&p.real?p.hora:null;if(!h)return null;const m=((parseInt(h.slice(0,2),10)*60+parseInt(h.slice(2),10)-300+min)%1440+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
+function reloj(min){const p=R.pasadas[S.pas],h=S.vivo?S.vivo.hora_dato.slice(11,13)+S.vivo.hora_dato.slice(14,16):p&&(p.real||S.resultado)?p.hora:null;if(!h)return null;const m=((parseInt(h.slice(0,2),10)*60+parseInt(h.slice(2),10)-300+min)%1440+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
 const hm=m=>m===null?'—':m<60?`${m} min`:`${Math.floor(m/60)} h${m%60?' '+String(m%60).padStart(2,'0')+' min':''}`;
 
 // ===== Dibujo =====
@@ -172,7 +199,12 @@ function contorno(Pf){
   }
   return seg;
 }
-function isocronas(){S.iso=ISO.map(([s,t])=>({t,seg:contorno(S.P[s])}));}
+function isocronas(){
+  S.iso=ISO.map(([s,t])=>{
+    const p=S.resultado?S.resultado.probabilidades.map((_,i)=>probT(i,s*MIN_PASO)):S.P[s];
+    return {t,seg:contorno(p)};
+  });
+}
 function dibIso(){
   const COL=['#7F1D1D','#B45309','#1D4ED8'],usados=[];
   S.iso.forEach(({t,seg},n)=>{if(!seg.length)return;
@@ -335,6 +367,10 @@ function porque(top){const e=top.e,a=top.a;
   if(top.n.o>1){$('porqueD').style.display='none';return;}
   $('porqueD').style.display='';
   const d=kmFoco(a);
+  if(S.resultado){
+    $('porqueT').textContent=`${fuenteResultados()}: cerca de ${a.nombre}, la celda de mayor probabilidad marca ${Math.round(e.prob*100)} % y una llegada estimada de ${hm(e.eta)}. El foco más cercano está a ${d===null?'—':d.toFixed(1)} km. Es una estimación del prototipo.`;
+    return;
+  }
   $('porqueT').textContent=`Calculamos ${N} escenarios posibles del avance del fuego: en ${Math.round(e.prob*N)} llega a ${a.nombre}`+(e.eta!==null?`, casi siempre en ${hm(e.lo)} a ${hm(e.hi)}`:'')+`. El foco más cercano está a ${d===null?'—':d.toFixed(1)} km, con viento del ${DIRN[S.dir]} a ${S.vel.toFixed(1)} m/s y humedad de ${S.hr} %. Es una estimación aproximada, aún no comprobada con incendios reales: úsala para decidir qué atender primero, no como hora exacta.`;
 }
 function vigilar(f){ // el agente avisa cuando algo empeora, pero no actúa solo
@@ -362,14 +398,20 @@ function paneles(){
   f.forEach(({a,e,n})=>{const li=document.createElement('li');li.className='fila';li.innerHTML=`${svg(a.id)}<div class="n">${a.nombre}</div><div class="t ${n.c}"><span>${n.t}</span>${e.eta!==null&&n.o<=2?'Llegada ~'+hm(e.eta):''}</div>`;ul.appendChild(li);});
   $('alerta').disabled=top.n.o>1;
   const lt=$('lstT');lt.innerHTML='';f.forEach(({a,e})=>{const li=document.createElement('li');li.className='fila';li.innerHTML=`<div>${a.nombre}</div><div>${Math.round(e.prob*100)} %</div>`;lt.appendChild(li);});
-  const ar=S.ens.map(r=>{let c=0;for(let i=0;i<W*H;i++)if(r[i]<=8)c++;return c*HA;}).sort((a,b)=>a-b);
-  $('kR').textContent=`${Math.round(ar[Math.floor(N*.1)]).toLocaleString('es-PE')}–${Math.round(ar[Math.floor(N*.9)]).toLocaleString('es-PE')}`;
-  $('kG').textContent=`Grilla ${W} × ${H} celdas de ${R.celdaKm*1000} m · ${N} corridas · paso de ${MIN_PASO} min.`;
+  $('rangoArea').hidden=!!S.resultado;
+  const grilla=`Grilla ${W} × ${H} celdas de ${R.celdaKm*1000} m`;
+  if(S.resultado){
+    $('kG').textContent=grilla+' · '+fuenteResultados();
+  }else{
+    const ar=S.ens.map(r=>{let c=0;for(let i=0;i<W*H;i++)if(r[i]<=8)c++;return c*HA;}).sort((a,b)=>a-b);
+    $('kR').textContent=`${Math.round(ar[Math.floor(N*.1)]).toLocaleString('es-PE')}–${Math.round(ar[Math.floor(N*.9)]).toLocaleString('es-PE')}`;
+    $('kG').textContent=`${grilla} · ${N} corridas · paso de ${MIN_PASO} min.`;
+  }
   // bomberos
   let d=1e9;if(BASE&&dentro(BASE))S.focos.forEach(q=>{d=Math.min(d,Math.hypot(q.x-BASE.x,q.y-BASE.y)*R.celdaKm);});
   $('bKm').innerHTML=d<1e9?`${d.toFixed(1)} km<small>~${Math.round(d*1.4/30*60)} min por carretera (est.)</small>`:'—';
   $('bKmE').textContent=BASE?'De la base al foco más cercano':'No hay una base registrada en esta zona';
-  const alto=[];for(let i=0;i<W*H;i++)if(tipo[i]===0&&S.P[8][i]>0.3)alto.push(i);
+  const alto=[];for(let i=0;i<W*H;i++)if(tipo[i]===0&&probT(i,120)>0.3)alto.push(i);
   let av='—',ba='—',baE='Barrera natural en el avance';
   if(alto.length&&S.focos.length){const c=l=>{let a=0,b=0;l.forEach(i=>{a+=i%W;b+=Math.floor(i/W);});return{x:a/l.length,y:b/l.length};};
     const c0=c(S.focos.map(q=>q.y*W+q.x)),c1=c(alto),dx=c1.x-c0.x,dy=c1.y-c0.y,L=Math.hypot(dx,dy);
@@ -388,7 +430,23 @@ const proteger=()=>ACT.map(a=>({a,e:eta(a)})).filter(o=>o.e.eta!==null&&o.e.prob
 function focoBase(){if(!S.focos.length)return null;if(!BASE)return S.focos[0]; // foco más cercano a la base (el mismo que usan la distancia y el rumbo)
   return S.focos.slice().sort((a,b)=>Math.hypot(a.x-BASE.x,a.y-BASE.y)-Math.hypot(b.x-BASE.x,b.y-BASE.y))[0];}
 function coordFoco(){const q=focoBase(),c=q&&coord(q.x+.5,q.y+.5);return c?c[0].toFixed(5)+', '+c[1].toFixed(5):null;}
-function ref(rec){if(rec)ensamble();heat();paneles();tiempo();}
+function ref(){
+  const anterior=S.resultado;
+  S.resultado=resultadosCargados?.zona===R.id&&resultadosCargados.pasada===S.pas&&
+    !S.manual&&!S.vivo&&!vientoDePrueba()&&S.pb===(R.pb||0.22)?resultadosCargados:null;
+  if((anterior||S.resultado)&&anterior!==S.resultado){
+    S.vig=null;
+    $('agente').classList.remove('v');
+    $('mf').classList.remove('abierto');
+  }
+  S.ensId=(S.ensId||0)+1;
+  if(!S.resultado)ensamble();
+  isocronas();
+  heat();
+  paneles();
+  tiempo();
+  pintarResultados();
+}
 
 function coord(x,y){const S2=R.sitios.filter(q=>q.lat!==undefined);if(S2.length<2)return null;
   const n=S2.length,mx=S2.reduce((a,b)=>a+b.x,0)/n,my=S2.reduce((a,b)=>a+b.y,0)/n,ml=S2.reduce((a,b)=>a+b.lon,0)/n,mt=S2.reduce((a,b)=>a+b.lat,0)/n;
@@ -400,10 +458,13 @@ const hora=()=>new Date().toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-d
 function horaEscenario(){
   const p=R.pasadas[S.pas],h0=reloj(0);
   if(S.vivo&&h0)return `Dato en vivo: ${h0} (hora de Perú) · Emitido: ${hora()}`;
-  if(!S.manual&&p&&p.real&&h0)return `Detección: ${p.fecha.slice(8)} ago, ${h0} (hora de Perú) · Emitido: ${hora()}`;
+  if(!S.manual&&p&&(p.real||S.resultado)&&h0)return `Detección: ${p.fecha.slice(8)} ago, ${h0} (hora de Perú) · Emitido: ${hora()}`;
   return `Hora de emisión: ${hora()}`;
 }
-const marcaPrueba=()=>vientoDePrueba()?'*** ESCENARIO DE PRUEBA: viento modificado a mano, no es el real ***\n':'';
+function marcaPrueba(){
+  if(S.resultado)return `Fuente: ${fuenteResultados()}\n`;
+  return vientoDePrueba()?'*** ESCENARIO DE PRUEBA: viento modificado a mano, no es el real ***\n':'';
+}
 function msgM(){
   const f=ACT.map(a=>({a,e:eta(a)})).map(o=>({...o,n:nivel(o.e)})).filter(o=>o.n.o<=1).sort((p,q)=>p.n.o-q.n.o);
   return marcaPrueba()+`ALERTA DE INCENDIO FORESTAL (prototipo)\n${horaEscenario()} · ${R.muni}\nViento del ${DIRN[S.dir]}, ${S.vel.toFixed(1)} m/s.\n\n`+f.map(({a,e,n})=>`${n.t.toUpperCase()}: ${a.nombre}, foco más cercano a ${kmFoco(a)===null?'—':kmFoco(a).toFixed(1)} km, llegada más probable en ~${hm(e.eta)}${reloj(e.eta??0)&&e.eta!==null?' (hacia las '+reloj(e.eta)+')':''}`).join('\n')+`\n\nSolicitado: activar evacuación preventiva y confirmar recepción.`;
@@ -473,16 +534,16 @@ const dif=fn=>{clearTimeout(S._d);S._d=setTimeout(fn,120);};
 $('zona').innerHTML=DATA.regiones.map((r,k)=>`<option value="${k}">${r.nombre}</option>`).join('');
 $('zona').onchange=e=>{S.anim=false;iconoPlay();cargarRegion(+e.target.value);};
 $('pas').onchange=e=>{if(e.target.value==='manual')return;cargarPasada(+e.target.value); if(VIVO.visto)pausarVivo(true);}; // elegir una detección guardada pausa los datos en vivo
-$('dir').onchange=e=>{S.dir=+e.target.value;ref(true);};
-$('vel').oninput=e=>{S.vel=+e.target.value;$('velO').textContent=S.vel.toFixed(1)+' m/s';dif(()=>ref(true));};
-$('pb').oninput=e=>{S.pb=+e.target.value/100;$('pbO').textContent=Math.round(S.pb*100)+' %';dif(()=>ref(true));};
-$('real').onclick=()=>{const v=S.real;S.vel=v[0];S.dir=Math.round(v[1]/45)*45%360;S.hr=v[2];ref(true);};
+$('dir').onchange=e=>{S.dir=+e.target.value;ref();};
+$('vel').oninput=e=>{S.vel=+e.target.value;$('velO').textContent=S.vel.toFixed(1)+' m/s';dif(ref);};
+$('pb').oninput=e=>{S.pb=+e.target.value/100;$('pbO').textContent=Math.round(S.pb*100)+' %';dif(ref);};
+$('real').onclick=()=>{const v=S.real;S.vel=v[0];S.dir=Math.round(v[1]/45)*45%360;S.hr=v[2];ref();};
 $('pruebaReal').onclick=()=>$('real').click();
 $('t').oninput=e=>{S.t=+e.target.value;S.anim=false;iconoPlay();heat();tiempo();};
 cv.onclick=e=>{if(S.v3||S.arr){S.arr=false;return;}if(!S.colocar)return;const r=cv.getBoundingClientRect(),sc=Math.max(r.width/cv.width,r.height/cv.height),ox=(r.width-cv.width*sc)/2,oy=(r.height-cv.height*sc)/2,x=Math.floor(((e.clientX-r.left-ox)/sc-S.pan.x)/(S.zoom*PX)),y=Math.floor(((e.clientY-r.top-oy)/sc-S.pan.y)/(S.zoom*PX));
   if(x<0||y<0||x>=W||y>=H||tipo[y*W+x]!==0||veg[y*W+x]===0){toast('Ahí no hay vegetación.',false);return;}
   if(!confirm('¿Colocar un foco manual aquí? Se reemplazarán los focos de la detección. Podrás volver con "Volver a la detección".'))return;
-  S.focos=[{x,y}];S.manual=true;S.colocar=false;selManual(true);uiFoco();toast('Foco manual colocado. Usa "Volver a la detección" para recuperar los focos reales.',false);ref(true);};
+  S.focos=[{x,y}];S.manual=true;S.colocar=false;selManual(true);uiFoco();toast('Foco manual colocado. Usa "Volver a la detección" para recuperar los focos reales.',false);ref();};
 /* ===== #1: colocar foco a mano solo en modo explícito ===== */
 function selManual(on){
   const sel=$('pas'),o=sel.querySelector('option[value="manual"]');
@@ -542,6 +603,60 @@ $('rM').onclick=()=>rol('m');$('rB').onclick=()=>rol('b');
 $('tec').onclick=()=>document.body.classList.toggle('tecnico');
 $('emgV').onclick=()=>{const v=document.body.classList.toggle('vertodo');$('emgV').textContent=v?'Ocultar de nuevo':'Mostrar lo oculto';$('emgV').setAttribute('aria-pressed',v);}; // #14
 
+// ===== Resultados del modelo =====
+function fuenteResultados(){
+  return S.resultado.origen==='ejemplo'?'Resultados de ejemplo':'Resultados del modelo';
+}
+function pintarResultados(){
+  const estado=$('resultadosEstado');
+  let mensaje='';
+  if(S.resultado)mensaje=fuenteResultados();
+  else if(resultadosCargados){
+    mensaje=resultadosCargados.zona===R.id&&resultadosCargados.pasada===S.pas?
+      'Resultados en pausa mientras se usa otro escenario.':
+      'El archivo corresponde a otra zona o detección.';
+  }
+  const texto=[errorResultados,mensaje].filter(Boolean).join(' ');
+  if(estado.textContent!==texto)estado.textContent=texto;
+  estado.hidden=!texto;
+  $('quitarResultados').hidden=!resultadosCargados&&!errorResultados;
+}
+async function cargarResultados(leer){
+  const intento=++intentoResultados;
+  let datos;
+  try{
+    datos=await leer();
+    if(intento!==intentoResultados||datos===undefined)return;
+    resultadosCargados=validarResultados(datos,DATA.regiones,HORIZ);
+    errorResultados='';
+  }catch(error){
+    if(intento!==intentoResultados)return;
+    errorResultados=`No se pudo cargar resultados.json. ${error.message}`;
+    pintarResultados();
+    return;
+  }
+  ref();
+}
+$('archivoResultados').onchange=e=>{
+  const archivo=e.target.files[0];
+  if(archivo)cargarResultados(async()=>JSON.parse(await archivo.text()));
+  e.target.value='';
+};
+$('quitarResultados').onclick=()=>{
+  intentoResultados++;
+  resultadosCargados=null;
+  errorResultados='';
+  ref();
+};
+if(location.protocol==='http:'||location.protocol==='https:'){
+  cargarResultados(async()=>{
+    const respuesta=await fetch('resultados.json',{cache:'no-store'});
+    if(respuesta.status===404)return;
+    if(!respuesta.ok)throw new Error('El servidor no entregó el archivo.');
+    return respuesta.json();
+  });
+}
+
 // ===== Datos en vivo (tarea 8) =====
 // simulador/simulador.py reescribe datos_vivos.js cada cierto tiempo. Se relee con una etiqueta <script>
 // (fetch no puede leer archivos locales al abrir index.html con doble clic). Si el archivo no existe, no pasa nada.
@@ -555,7 +670,7 @@ function aplicarVivo(){const d=VIVO.dato;if(!d||VIVO.pausa||d.zona!==R.id)return
   const v=[d.viento.vel,d.viento.dir,d.viento.hr],probando=vientoDePrueba();
   S.real=v;if(!probando){S.vel=v[0];S.dir=Math.round(v[1]/45)*45%360;S.hr=v[2];} // si el usuario está probando otro viento, no se lo cambiamos
   if(!S.manual)S.focos=d.focos.filter(f=>f.x>=0&&f.y>=0&&f.x<W&&f.y<H).map(f=>({x:Math.round(f.x),y:Math.round(f.y),frp:f.frp}));
-  S.vivo=d;ref(true);}
+  S.vivo=d;ref();}
 function pintarVivo(){const el=$('vivo');if(!VIVO.visto){el.hidden=true;return;}el.hidden=false;
   const d=VIVO.dato,quieto=Date.now()-VIVO.cambio>30000,otra=d&&d.zona!==R.id,hm2=t=>new Date(t).toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
   el.classList.toggle('parado',VIVO.pausa||quieto||otra||Date.now()-VIVO.visto>15000);

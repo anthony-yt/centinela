@@ -111,11 +111,18 @@
       <div class="card" id="cardD">
         <label class="campo" style="display:block;margin:0"><span style="font-weight:600">Detección</span><select id="pas"></select></label>
         <p class="nota" id="era"></p>
+        <details class="campo">
+          <summary>Cargar resultados del modelo</summary>
+          <label for="archivoResultados">Archivo JSON</label>
+          <input id="archivoResultados" type="file" accept=".json,application/json">
+          <button class="link" id="quitarResultados" type="button" hidden>Quitar resultados</button>
+        </details>
+        <p class="campo" id="resultadosEstado" role="status" hidden></p>
         <button class="link" id="tec">Detalle técnico</button>
         <div class="tecnico">
           <ul class="lista" id="lstT"></ul>
           <div class="campo"><label for="pb">Facilidad con que se propaga el fuego <output id="pbO"></output></label><input id="pb" type="range" min="8" max="60" value="22"></div>
-          <p class="nota">Área esperada a <span id="tT"></span>: <b id="kA"></b> ha. A +2 h, entre <span id="kR"></span> ha (p10–p90).<br><span id="kG"></span></p>
+          <p class="nota">Área esperada a <span id="tT"></span>: <b id="kA"></b> ha. <span id="rangoArea">A +2 h, entre <span id="kR"></span> ha (p10–p90).</span><br><span id="kG"></span></p>
         </div>
         <ul class="bit" id="bit"><li>Sin acciones registradas.</li></ul>
         <button class="link" id="hist">Ver historial</button>
@@ -136,6 +143,7 @@
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button id="und">Deshacer</button><button id="tcer" aria-label="Cerrar aviso">×</button></div>
 
 <script src="datos.js"></script>
+<script src="resultados.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
