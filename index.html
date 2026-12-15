@@ -12,7 +12,15 @@
     <div class="logo" style="color:#111827"><i aria-hidden="true"></i>Centinela</div>
     <h1 id="lg">Ingresa con tu cuenta institucional</h1>
     <p class="cerrada" id="cerrada" role="status"></p>
-    <label>Institución<select id="inst"><option value="tam">Municipalidad Provincial de Tambopata · Defensa Civil</option><option value="b70">Compañía de Bomberos N° 70 (Puerto Maldonado)</option><option value="cp">Municipalidad Provincial de Coronel Portillo · Defensa Civil</option><option value="b46">Compañía de Bomberos N° 46 (Pucallpa)</option><option value="pic">Municipalidad Provincial de Picota · Defensa Civil</option><option value="demo">Cuenta de demostración (todas las zonas y vistas)</option></select></label>
+    <label>Institución<select id="inst" required>
+      <option value="" selected disabled>Selecciona tu institución</option>
+      <option value="tam">Defensa Civil · Tambopata</option>
+      <option value="b70">Bomberos N° 70 · Puerto Maldonado</option>
+      <option value="cp">Defensa Civil · Coronel Portillo</option>
+      <option value="b46">Bomberos N° 46 · Pucallpa</option>
+      <option value="pic">Defensa Civil · Picota</option>
+      <option value="demo">Cuenta de demostración</option>
+    </select></label>
     <label>Usuario<input id="usu" value="operador.demo" autocomplete="off"></label>
     <label>Contraseña<input id="pwd" type="password" value="demostracion"></label>
     <button class="btn pri" id="entrar" style="background:#111827;border-color:#111827;box-shadow:none">Entrar</button>
@@ -63,6 +71,13 @@
         <div class="tl" id="tl">+2 h</div>
       </div>
       <div class="escala"><span>Probabilidad de llegada</span><span>baja</span><div class="grad"></div><span>alta</span></div>
+      <div class="leyenda-mapa" aria-label="Leyenda del mapa">
+        <b>Leyenda</b>
+        <div class="ley-grupo" id="leyBase"></div>
+        <div class="ley-grupo"><span class="ley-etiqueta">Llegada:</span><span><i class="ley-linea" style="--muestra:#7F1D1D"></i>1 h</span><span><i class="ley-linea" style="--muestra:#B45309"></i>2 h</span><span><i class="ley-linea" style="--muestra:#1D4ED8"></i>4 h</span></div>
+        <div class="ley-grupo" id="leyIconos"></div>
+        <div class="ley-grupo"><span class="ley-etiqueta">Estado:</span><span><i class="ley-estado" style="--muestra:#DC2626"></i>Alertar ahora</span><span><i class="ley-estado" style="--muestra:#D97706"></i>Preparar</span><span><i class="ley-estado" style="--muestra:#1D4ED8"></i>Vigilar</span><span><i class="ley-estado" style="--muestra:#15803D"></i>Sin riesgo</span></div>
+      </div>
       </div>
     </section>
 
@@ -70,7 +85,7 @@
       <div class="card estado vista-m" id="cardM">
         <div class="titular" id="titM" aria-live="polite">—</div>
         <details class="porque" id="porqueD"><summary>¿Por qué esta alerta?</summary><p id="porqueT"></p></details>
-        <div class="emg" id="emg"><span id="emgT">Modo emergencia: ocultamos el detalle técnico, el historial y los datos de la detección para que decidas más rápido.</span> <button class="link" id="emgV" aria-pressed="false">Mostrar lo oculto</button></div>
+        <div class="emg" id="emg"><span id="emgT">Modo emergencia: ocultamos el detalle técnico, la bitácora breve y los datos de la detección para que decidas más rápido. Puedes consultar «Ver historial» en cualquier momento.</span> <button class="link" id="emgV" aria-pressed="false">Mostrar lo oculto</button></div>
         <div class="agente" id="agente" role="status"><div><b>Centinela sugiere</b><span id="agT"></span></div><div class="ag-b"><button id="agOk">Preparar alerta</button><button id="agNo">Ahora no</button></div></div>
         <ul class="lista" id="lstM"></ul>
         <button class="btn pri" id="alerta">Preparar alerta</button>
@@ -111,11 +126,11 @@
 
 <div class="modal-f" id="mf" role="dialog" aria-modal="true" aria-labelledby="mt">
   <div class="modal"><h3 id="mt">Confirmar envío</h3><pre id="mx"></pre>
-    <p class="nota" id="mnota">Esto es una prueba: el mensaje <b>no llega a nadie</b>, solo queda anotado en el historial. En la versión final llegaría a los contactos de emergencia de tu institución.</p>
+    <p class="nota" id="mnota">Esto es una prueba: el mensaje <b>no llega a nadie</b>. El historial registra la acción, no el contenido del mensaje. Puedes deshacer el envío después de confirmarlo o anularlo desde «Ver historial».</p>
     <div class="f"><button class="btn" id="vol" style="margin-top:0">Volver</button><button class="btn" id="cop" style="margin-top:0">Copiar mensaje</button><button class="btn pri" id="env" style="margin-top:0">Enviar (prueba)</button></div></div>
 </div>
 <div class="modal-f" id="mh" role="dialog" aria-modal="true" aria-labelledby="mht">
-  <div class="modal"><h3 id="mht">Historial de acciones</h3><ul class="hist" id="histL"></ul>
+  <div class="modal"><h3 id="mht">Historial de acciones</h3><p class="nota" id="histNota">Se registra la hora, la institución y la acción realizada, no el contenido del mensaje. Puedes deshacer un envío desde el aviso de confirmación o anularlo aquí. El registro es temporal y se pierde al recargar la página.</p><ul class="hist" id="histL"></ul>
     <div class="f"><button class="btn" id="cerrarH" style="margin-top:0">Cerrar</button></div></div>
 </div>
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button id="und">Deshacer</button><button id="tcer" aria-label="Cerrar aviso">×</button></div>
