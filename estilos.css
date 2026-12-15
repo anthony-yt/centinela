@@ -27,7 +27,7 @@
   .aviso { padding:5px 22px; font-size:12.5px; color:#78350F; background:#FFFBEB; border-bottom:1px solid #FDE68A; }
   main { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:16px; padding:16px; min-height:0; }
   .mapa { position:relative; background:#CBD5E1; border:1px solid var(--line); border-radius:16px; overflow:hidden; min-height:0; box-shadow:0 10px 30px rgba(17,24,39,.08); }
-  .lienzo { position:absolute; inset:0; container-type:size; }
+  .lienzo { position:absolute; inset:0 0 130px 0; container-type:size; }
   .lienzo canvas { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); display:block; width:min(100cqw, 100cqh*var(--ar,1.5)); height:min(100cqh, 100cqw/var(--ar,1.5)); cursor:crosshair; }
   details.capas { position:absolute; top:10px; right:10px; background:rgba(255,255,255,.94); border:1px solid var(--line); border-radius:12px; padding:8px 12px; font-size:13px; box-shadow:0 4px 14px rgba(0,0,0,.12); }
   .seg.v3 { position:absolute; top:10px; right:104px; background:rgba(255,255,255,.95); border:1px solid var(--line); box-shadow:0 4px 14px rgba(0,0,0,.12); }
