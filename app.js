@@ -25,7 +25,7 @@ function cargarRegion(k){
   tipo=new Uint8Array(W*H); veg=new Float32Array(W*H);
   for(let i=0;i<W*H;i++){const c=cls[i];tipo[i]=c===0?1:c===6?2:0;veg[i]=COMB[c];}
   ACT=R.sitios.filter(s=>s.tipo==='activo'); BASE=R.sitios.find(s=>s.tipo==='base')||null;
-  cv.width=W*PX; cv.height=H*PX; iniPT(); S.zoom=1; S.pan={x:0,y:0};
+  cv.width=W*PX; cv.height=H*PX; cv.style.setProperty('--ar',W/H); iniPT(); S.zoom=1; S.pan={x:0,y:0};
   // relieve: sombreado de laderas con luz desde el noroeste
   sombra=new Float32Array(W*H); let mx=1e-6;
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const g=(a,b)=>elev[Math.min(H-1,Math.max(0,b))*W+Math.min(W-1,Math.max(0,a))];
@@ -520,6 +520,7 @@ function zoomEn(f,p){const z1=S.zoom,z2=Math.max(1,Math.min(6,z1*f));if(z2===z1)
   const o=S.v3?[cv.width/2,cv.height*0.42]:[0,0];p=p||(S.v3?o:[cv.width/2,cv.height/2]);
   const q=[p[0]-o[0],p[1]-o[1]];S.pan.x=q[0]-(q[0]-S.pan.x)*r;S.pan.y=q[1]-(q[1]-S.pan.y)*r;S.zoom=z2;limitar();
   cv.style.cursor=(S.v3||z2>1)?'grab':'crosshair';}
+$('pas').addEventListener('change',()=>{S.zoom=1;S.pan={x:0,y:0};cv.style.cursor=S.v3?'grab':'crosshair';}); // #5: al cambiar de detección se vuelve a ver el mapa completo
 $('zi').onclick=()=>zoomEn(1.4);$('zo').onclick=()=>zoomEn(1/1.4);$('zr').onclick=()=>{S.zoom=1;S.pan={x:0,y:0};cv.style.cursor=S.v3?'grab':'crosshair';};
 cv.addEventListener('wheel',e=>{e.preventDefault();zoomEn(e.deltaY<0?1.18:1/1.18,aCanvas(e));},{passive:false});
 let dr=null;
