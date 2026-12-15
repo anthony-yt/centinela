@@ -25,7 +25,7 @@ function cargarRegion(k){
   tipo=new Uint8Array(W*H); veg=new Float32Array(W*H);
   for(let i=0;i<W*H;i++){const c=cls[i];tipo[i]=c===0?1:c===6?2:0;veg[i]=COMB[c];}
   ACT=R.sitios.filter(s=>s.tipo==='activo'); BASE=R.sitios.find(s=>s.tipo==='base')||null;
-  cv.width=W*PX; cv.height=H*PX; iniPT(); S.zoom=1; S.pan={x:0,y:0};
+  cv.width=W*PX; cv.height=H*PX; cv.style.setProperty('--ar',W/H); iniPT(); S.zoom=1; S.pan={x:0,y:0};
   // relieve: sombreado de laderas con luz desde el noroeste
   sombra=new Float32Array(W*H); let mx=1e-6;
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const g=(a,b)=>elev[Math.min(H-1,Math.max(0,b))*W+Math.min(W-1,Math.max(0,a))];
