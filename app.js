@@ -352,7 +352,7 @@ function paneles(){
   $('era').textContent=S.manual?'Foco colocado a mano.':S.vivo?`Datos en vivo del simulador (actualización n.° ${S.vivo.secuencia}, dato de las ${reloj(0)} hora de Perú). Los tiempos se cuentan desde ese dato. Viento: ${v[0]} m/s del ${DIRN[Math.round(v[1]/45)*45%360]}, humedad ${v[2]} %.`:(p.real?'':'No hay detecciones guardadas de esta zona: foco de ejemplo. ')+`Los tiempos se cuentan desde esta detección. Viento ERA5: ${v[0]} m/s del ${DIRN[Math.round(v[1]/45)*45%360]}, humedad ${v[2]} %.`;
   const f=ACT.map(a=>({a,e:eta(a)})).map(o=>({...o,n:nivel(o.e)})).sort((p,q)=>p.n.o-q.n.o||((p.e.eta??9e9)-(q.e.eta??9e9)));
   const top=f[0];
-  vigilar(f);document.body.classList.toggle('emerg',top.n.o===0);
+  vigilar(f);if(top.n.o>1)$('agente').classList.remove('v');document.body.classList.toggle('emerg',top.n.o===0); // #6: sin puntos en riesgo, se oculta el aviso azul
   const activo=top&&top.n.o<=2;
   $('cardM').className='card estado vista-m e-'+(activo?top.n.c:'verde');
   $('titM').className='titular '+(activo?top.n.c:'verde');
