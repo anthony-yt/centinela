@@ -2,7 +2,7 @@
 
 Interfaz local de apoyo a la decisión ante incendios forestales, para Defensa Civil municipal y bomberos. Es el frontend del proyecto de simulación de incendios (autómata celular), que se conectará al modelo en Python.
 
-**Estado:** prototipo. Usa datos históricos reales de Madre de Dios (14 al 18 de agosto de 2024) incrustados en `datos.js`. La propagación que se ve es una simulación ilustrativa en JavaScript, sin calibrar y **no conectada todavía con el modelo**. El inicio de sesión y el envío de alertas son simulados.
+**Estado:** prototipo. Usa datos históricos reales de Madre de Dios (14 al 18 de agosto de 2024) incrustados en `datos.js`. Usa una simulación ilustrativa o lee un archivo con resultados precalculados. El inicio de sesión y el envío de alertas son simulados.
 
 ## Cómo ejecutarlo
 
@@ -10,6 +10,23 @@ Abre `index.html` con doble clic en Chrome o Edge. No necesita internet ni insta
 Para entrar sin pasar por el login: `index.html?sin=1`. Otros parámetros: `?rol=b` (bomberos), `?v=3` (vista 3D).
 
 Cuenta de demostración: elegir "Cuenta de demostración" (todas las zonas y vistas).
+
+## Resultados precalculados (tarea 7)
+
+Abre `index.html` y entra a Tambopata o con la cuenta de demostración. En **Detección → Cargar resultados del modelo**, elige `resultados.json` para probar con el ejemplo incluido (Madre de Dios, 18 de agosto a las 13:31, hora de Perú). El mapa, los tiempos y la prioridad de los lugares pasan a usar ese archivo. **Quitar resultados** vuelve a la simulación local.
+
+Para cargar el archivo automáticamente, ejecuta `python -m http.server 8000 --bind 127.0.0.1` en la raíz y abre `http://127.0.0.1:8000/`. Al abrir con doble clic, se usa el selector de archivos.
+
+El formato inicial admite un resultado por zona y detección:
+
+| Campo | Formato |
+|---|---|
+| `version`, `origen` | `1` y `"ejemplo"` o `"modelo"` |
+| `zona`, `deteccion_utc` | ID de zona (`mdd`, `uca` o `sm`) y fecha de la detección en UTC, p. ej. `2024-08-18T18:31:00Z` |
+| `grilla` | `ancho`, `alto` y `celda_km` de la grilla de esa zona |
+| `celdas` | Lista de celdas únicas con `x` e `y` enteros desde la esquina superior izquierda, `probabilidad` de 0 a 1 y `llegada_min` entera de 0 a 360 desde la detección (`null` cuando la probabilidad es 0) |
+
+Las celdas omitidas tienen probabilidad 0. El mapa muestra la probabilidad de cada celda a partir de su minuto de llegada. Para un lugar, se usa la celda combustible cercana de mayor probabilidad y, en caso de empate, la de llegada más temprana. El terreno, el viento histórico y los focos de la detección siguen viniendo de `datos.js`. Otra zona o detección, el foco manual, los parámetros de prueba y los datos en vivo usan la simulación local.
 
 ## Datos que cambian en el tiempo (simulador)
 
@@ -32,6 +49,7 @@ Se usa un `.js` y no un `.json` porque el navegador no deja leer un `.json` loca
 | `estilos.css` | Estilos |
 | `app.js` | Lógica de la interfaz y simulación ilustrativa |
 | `datos.js` | Datos del caso (grilla, vegetación, relieve, viento, focos, lugares críticos) |
+| `resultados.js` y `resultados.json` | Lector y ejemplo de resultados precalculados |
 | `simulador/simulador.py` | Programa aparte que escribe `datos_vivos.js` cada cierto tiempo |
 
 ## Tareas pendientes
@@ -40,8 +58,8 @@ Se usa un `.js` y no un `.json` porque el navegador no deja leer un `.json` loca
 - [ ] Encuadrar el mapa en los focos al cambiar de detección.
 - [ ] Agregar leyenda (zona urbana, agua, focos).
 - [ ] Acortar el nombre de la institución en el login (se corta en el selector).
-- [ ] Definir el formato de los resultados del modelo (probabilidad y tiempo de llegada por celda) y leerlos en lugar de `datos.js`.
-- [ ] Reemplazar la simulación de `app.js` por los resultados del modelo en Python.
+- [x] Definir un formato inicial y leer probabilidades y tiempos de llegada desde `resultados.json`.
+- [ ] Conectar el modelo en Python para que genere `resultados.json` con datos reales.
 - [x] Probar con usuarios reales: [informe de pruebas con usuarios](https://docs.google.com/document/d/15PRdiSBbrim_q5gnHDruJZnr-zBtAFFmzMD3x0Dts7M/edit); los problemas encontrados están en los issues #1 a #16.
 - [ ] Corregir los problemas de usabilidad encontrados (issues #1 a #16; primero #1 a #5, los más graves).
 
