@@ -487,6 +487,7 @@ function zoomEn(f,p){const z1=S.zoom,z2=Math.max(1,Math.min(6,z1*f));if(z2===z1)
   const o=S.v3?[cv.width/2,cv.height*0.42]:[0,0];p=p||(S.v3?o:[cv.width/2,cv.height/2]);
   const q=[p[0]-o[0],p[1]-o[1]];S.pan.x=q[0]-(q[0]-S.pan.x)*r;S.pan.y=q[1]-(q[1]-S.pan.y)*r;S.zoom=z2;limitar();
   cv.style.cursor=(S.v3||z2>1)?'grab':'crosshair';}
+$('pas').addEventListener('change',()=>{S.zoom=1;S.pan={x:0,y:0};cv.style.cursor=S.v3?'grab':'crosshair';}); // #5: al cambiar de detección se vuelve a ver el mapa completo
 $('zi').onclick=()=>zoomEn(1.4);$('zo').onclick=()=>zoomEn(1/1.4);$('zr').onclick=()=>{S.zoom=1;S.pan={x:0,y:0};cv.style.cursor=S.v3?'grab':'crosshair';};
 cv.addEventListener('wheel',e=>{e.preventDefault();zoomEn(e.deltaY<0?1.18:1/1.18,aCanvas(e));},{passive:false});
 let dr=null;
