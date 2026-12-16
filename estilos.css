@@ -130,7 +130,23 @@
   @media (max-width:1000px) { main { grid-template-columns:1fr; } .app { height:auto; } .mapa { height:70vh; min-height:440px; } .lado { overflow:visible; } }
   @media (max-width:640px) { header { flex-wrap:wrap; padding:10px 14px; gap:10px; } .spacer { display:none; } .seg { margin-left:auto; } .ctl { grid-template-columns:auto auto 1fr auto; } .vel { display:none; } .escala .grad { width:100px; } .tl { min-width:0; font-size:15px; } }
   /* #2, #10 y #11: ajustes de usabilidad, sin dependencias externas. */
-  #hist { color:var(--pri); font-weight:700; min-height:32px; }
+  #hist {
+    position:sticky;
+    top:0;
+    z-index:3;
+    flex-shrink:0;
+    width:100%;
+    min-height:36px;
+    margin:0;
+    padding:8px 12px;
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:10px;
+    color:var(--pri);
+    font-weight:700;
+    text-decoration:none;
+  }
+  #hist:hover { background:#EFF6FF; }
   .login { padding:12px; overflow-y:auto; }
   .lcard { width:min(470px,100%); min-width:0; }
   .lcard h1 { line-height:1.3; white-space:normal; overflow-wrap:break-word; }
