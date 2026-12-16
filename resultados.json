@@ -4,6 +4,7 @@
   "zona": "mdd",
   "deteccion_utc": "2024-08-14T18:05:00Z",
   "grilla": {"ancho": 71, "alto": 53, "celda_km": 0.4},
+  "focos_simulados": [{"x": 20, "y": 34}],
   "celdas": [
     {"x": 20, "y": 33, "probabilidad": 0.0333, "llegada_min": 355},
     {"x": 19, "y": 34, "probabilidad": 0.4667, "llegada_min": 175},

@@ -23,7 +23,7 @@ Para cargar el archivo automáticamente, ejecuta `python -m http.server 8000 --b
 python simulador/convertir_resultados.py RUTA/AL/resultados.json
 ```
 
-El modelo simula desde un solo foco (el primero del 14 de agosto) y en una ventana de 10 × 10 km. Los demás focos de esa detección y los lugares fuera de la ventana no están simulados, así que «Sin riesgo» ahí no significa que no lo haya. Su ajuste con lo observado es bajo (IoU 0,071).
+El modelo simula desde un solo foco (el primero del 14 de agosto) y en una ventana de 10 × 10 km. Por eso, al cargarlo, un aviso fijo indica cuántos focos se simularon, y los lugares cuyo foco más cercano no se simuló aparecen como «No simulado» (en la lista, el detalle y la alerta), igual que la etiqueta junto a esos focos en el mapa. Su ajuste con lo observado es bajo (IoU 0,071).
 
 El formato admite un resultado por zona y detección:
 
@@ -32,6 +32,7 @@ El formato admite un resultado por zona y detección:
 | `version`, `origen` | `1` y `"ejemplo"` o `"modelo"` |
 | `zona`, `deteccion_utc` | ID de zona (`mdd`, `uca` o `sm`) y fecha de la detección en UTC, p. ej. `2024-08-18T18:31:00Z` |
 | `grilla` | `ancho`, `alto` y `celda_km` de la grilla de esa zona |
+| `focos_simulados` | Opcional. Lista de celdas `{x, y}` de los focos desde los que simuló el modelo. Los demás focos de la detección se marcan como «No simulado» |
 | `celdas` | Lista de celdas únicas con `x` e `y` enteros desde la esquina superior izquierda, `probabilidad` de 0 a 1 y `llegada_min` entera de 0 a 360 desde la detección (`null` cuando la probabilidad es 0) |
 
 Las celdas omitidas tienen probabilidad 0. El mapa muestra la probabilidad de cada celda a partir de su minuto de llegada. Para un lugar, se usa la celda combustible cercana de mayor probabilidad y, en caso de empate, la de llegada más temprana. El terreno, el viento histórico y los focos de la detección siguen viniendo de `datos.js`. Otra zona o detección, el foco manual, los parámetros de prueba y los datos en vivo usan la simulación local.

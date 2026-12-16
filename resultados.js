@@ -45,5 +45,15 @@ function validarResultados(datos, regiones, horizonte) {
     if (llegada_min !== null) llegadas[indice] = llegada_min;
   }
 
-  return { zona: region.id, pasada, origen: datos.origen, probabilidades, llegadas };
+  // Opcional: focos desde los que el modelo simuló. Sin este campo, se asume que simuló todos.
+  let focosSimulados = null;
+  if (datos.focos_simulados !== undefined) {
+    if (!Array.isArray(datos.focos_simulados) || !datos.focos_simulados.every(f =>
+      Number.isInteger(f?.x) && Number.isInteger(f?.y) && f.x >= 0 && f.x < ancho && f.y >= 0 && f.y < alto)) {
+      throw new Error('focos_simulados debe ser una lista de celdas { x, y } dentro de la grilla.');
+    }
+    focosSimulados = datos.focos_simulados.map(({ x, y }) => ({ x, y }));
+  }
+
+  return { zona: region.id, pasada, origen: datos.origen, probabilidades, llegadas, focosSimulados };
 }

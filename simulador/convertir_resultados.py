@@ -10,6 +10,8 @@ Uso (desde la carpeta del proyecto):
 Reglas de la conversión:
   - Cada celda de 100 m cuenta en la celda de Centinela que contiene su centro.
   - Una celda de Centinela arde en una réplica si arde alguna de sus celdas de 100 m.
+  - focos_simulados indica desde qué focos simuló el modelo; Centinela marca los demás
+    como «No simulado».
   - El tiempo se cuenta desde la primera detección y se corta en 6 h, que es lo
     que muestra la interfaz. La probabilidad es la fracción de réplicas que llegan
     dentro de ese plazo, y llegada_min es la mediana de esas réplicas.
@@ -111,6 +113,10 @@ def convertir(modelo, region):
         "zona": "mdd",
         "deteccion_utc": deteccion.strftime("%Y-%m-%dT%H:%M:00Z"),
         "grilla": {"ancho": region["W"], "alto": region["H"], "celda_km": region["celdaKm"]},
+        # Centinela marca como «No simulado» los demás focos de la detección.
+        "focos_simulados": [
+            dict(zip("xy", destino[fila * sim["columnas"] + col])) for fila, col in sim["focos_iniciales"]
+        ],
         "celdas": celdas,
     }
 
