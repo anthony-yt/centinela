@@ -39,6 +39,7 @@
   </header>
   <div>
     <div class="aviso">Prototipo: terreno, vegetación, viento y focos son datos reales; el avance del fuego es una estimación aproximada, aún no comprobada con incendios reales.</div>
+    <div class="prueba sinsim" id="avisoModelo" role="status" hidden></div>
     <div class="prueba" id="prueba" role="status" hidden><b>Escenario de prueba: viento modificado.</b> El mapa y las alertas no usan el viento real. <button id="pruebaReal" type="button">Volver al viento real</button></div>
   </div>
   <main>
@@ -76,7 +77,7 @@
         <div class="ley-grupo" id="leyBase"></div>
         <div class="ley-grupo"><span class="ley-etiqueta">Llegada:</span><span><i class="ley-linea" style="--muestra:#7F1D1D"></i>1 h</span><span><i class="ley-linea" style="--muestra:#B45309"></i>2 h</span><span><i class="ley-linea" style="--muestra:#1D4ED8"></i>4 h</span></div>
         <div class="ley-grupo" id="leyIconos"></div>
-        <div class="ley-grupo"><span class="ley-etiqueta">Estado:</span><span><i class="ley-estado" style="--muestra:#DC2626"></i>Alertar ahora</span><span><i class="ley-estado" style="--muestra:#D97706"></i>Preparar</span><span><i class="ley-estado" style="--muestra:#1D4ED8"></i>Vigilar</span><span><i class="ley-estado" style="--muestra:#15803D"></i>Sin riesgo</span></div>
+        <div class="ley-grupo"><span class="ley-etiqueta">Estado:</span><span><i class="ley-estado" style="--muestra:#DC2626"></i>Alertar ahora</span><span><i class="ley-estado" style="--muestra:#D97706"></i>Preparar</span><span><i class="ley-estado" style="--muestra:#1D4ED8"></i>Vigilar</span><span><i class="ley-estado" style="--muestra:#15803D"></i>Sin riesgo</span><span id="leyNoSim" hidden><i class="ley-estado" style="--muestra:#6B7280"></i>No simulado</span></div>
       </div>
       </div>
     </section>

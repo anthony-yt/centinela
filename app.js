@@ -10,7 +10,7 @@ ICON.urb = ICON.muni;
 const svg=id=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[id]}"/></svg>`;
 const mulberry=a=>function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const $=id=>document.getElementById(id);
-const COLC={rojo:'#DC2626',ambar:'#D97706',azul:'#1D4ED8',verde:'#15803D'};
+const COLC={rojo:'#DC2626',ambar:'#D97706',azul:'#1D4ED8',verde:'#15803D',gris:'#6B7280'};
 const S={ reg:0, pas:0, dir:270, vel:2, hr:45, pb:0.22, t:120, rapidez:1, anim:false, focos:[], manual:false, ens:null, P:null, ult:null, bit:[], capas:{P:true,R:true,A:true,T:true,V:true,G:false}, sucio:true, fondo:'natural', v3:false, rot:.35, tilt:.62, zoom:1, pan:{x:0,y:0} };
 let R,W,H,HA,cls,elev,tipo,veg,ACT,BASE,baseCv,heatCv,heatCx,sombra;
 let resultadosCargados=null, errorResultados='', intentoResultados=0;
@@ -168,13 +168,34 @@ function eta(s){
     if(Math.hypot(x-cx0,y-cy0)<=rad&&tipo[y*W+x]===0&&veg[y*W+x]>0)cel.push(y*W+x);
   const v=S.resultado?etaResultados(cel):etaSimulacion(cel);
   v.dkm=Math.max(0.8,rad*R.celdaKm);
+  v.noSim=v.prob===0&&noSimulado(focoCercano(s));
   s._eta={k:S.ensId,v};return v;
 }
 function nivel(e){
   if(e.prob>=0.5&&e.eta!==null&&e.eta<=90)return{t:'Alertar ahora',c:'rojo',o:0};
   if(e.prob>=0.3&&e.eta!==null&&e.eta<=240)return{t:'Preparar',c:'ambar',o:1};
   if(e.prob>=0.1)return{t:'Vigilar',c:'azul',o:2};
+  if(e.noSim)return{t:'No simulado',c:'gris',o:3};
   return{t:'Sin riesgo',c:'verde',o:3};
+}
+// ===== Focos que el modelo no simuló =====
+// Un resultado del modelo puede partir de solo algunos focos de la detección.
+function noSimulado(f){
+  const sim=S.resultado?.focosSimulados;
+  return !!(f&&sim)&&!sim.some(q=>Math.abs(q.x-f.x)<=1&&Math.abs(q.y-f.y)<=1);
+}
+const focoCercano=a=>S.focos.length?S.focos.reduce((m,q)=>Math.hypot(q.x-a.x,q.y-a.y)<Math.hypot(m.x-a.x,m.y-a.y)?q:m):null;
+function avisoNoSimulados(){
+  const n=S.focos.length,k=S.focos.filter(noSimulado).length;
+  return k?`Solo se simuló ${n-k} de ${n} focos. Los otros ${k} no se han calculado.`:'';
+}
+// una etiqueta por grupo: se omite si un foco no simulado anterior está a menos de 3 celdas
+const etiquetar=f=>noSimulado(f)&&!S.focos.slice(0,S.focos.indexOf(f)).some(q=>noSimulado(q)&&Math.hypot(q.x-f.x,q.y-f.y)<3);
+function etiquetaNoSimulado(px,py,izq){ // cerca del borde derecho, la etiqueta va a la izquierda del foco
+  const x=izq?px-11*Z:px+11*Z;
+  cx.font=`600 ${11*Z}px "Segoe UI",sans-serif`;cx.textAlign=izq?'right':'left';cx.textBaseline='middle';cx.lineJoin='round';
+  cx.lineWidth=4*Z;cx.strokeStyle='rgba(255,255,255,.95)';cx.strokeText('No simulado',x,py);
+  cx.fillStyle='#4B5563';cx.fillText('No simulado',x,py);cx.textBaseline='alphabetic';cx.textAlign='left';
 }
 function reloj(min){const p=R.pasadas[S.pas],h=S.vivo?S.vivo.hora_dato.slice(11,13)+S.vivo.hora_dato.slice(14,16):p&&(p.real||S.resultado)?p.hora:null;if(!h)return null;const m=((parseInt(h.slice(0,2),10)*60+parseInt(h.slice(2),10)-300+min)%1440+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
 const hm=m=>m===null?'—':m<60?`${m} min`:`${Math.floor(m/60)} h${m%60?' '+String(m%60).padStart(2,'0')+' min':''}`;
@@ -295,7 +316,7 @@ function dibujar3D(ts){
   if(S.k3!==key){if(!S.sc3)S.sc3=document.createElement('canvas');S.sc3.width=cw;S.sc3.height=ch;cx=S.sc3.getContext('2d');escena3();cx=cx0;S.k3=key;}
   cx.clearRect(0,0,cw,ch);cx.drawImage(S.sc3,0,0);
   const ph=(Math.sin(ts/380)+1)/2;
-  S.focos.forEach(f=>{const q=P3(f.x+.5,f.y+.5,zOf(f.x+.5,f.y+.5));llama(q[0],q[1],f);cx.beginPath();cx.arc(q[0],q[1],(4+Math.min(4,(f.frp||6)/4))*Z,0,6.3);cx.fillStyle='#7F1D1D';cx.fill();cx.lineWidth=2*Z;cx.strokeStyle='#fff';cx.stroke();});
+  S.focos.forEach(f=>{const q=P3(f.x+.5,f.y+.5,zOf(f.x+.5,f.y+.5));llama(q[0],q[1],f);cx.beginPath();cx.arc(q[0],q[1],(4+Math.min(4,(f.frp||6)/4))*Z,0,6.3);cx.fillStyle='#7F1D1D';cx.fill();cx.lineWidth=2*Z;cx.strokeStyle='#fff';cx.stroke();if(etiquetar(f))etiquetaNoSimulado(q[0],q[1],f.x>W-8);});
   const pin=(a,col,k,pul)=>{const q=P3(a.x+.5,a.y+.5,zOf(a.x+.5,a.y+.5));cx.strokeStyle=col;cx.lineWidth=3*Z;cx.beginPath();cx.moveTo(q[0],q[1]);cx.lineTo(q[0],q[1]-24*Z);cx.stroke();
     cx.fillStyle=col;cx.beginPath();cx.arc(q[0],q[1],4*Z,0,6.3);cx.fill();marcador(q[0],q[1]-38*Z,col,k,pul,a.nombre);};
   if(S.capas.A){if(BASE&&dentro(BASE))pin(BASE,'#374151','bomb',0);ACT.forEach(a=>{if(!dentro(a))return;const n=nivel(eta(a));pin(a,COLC[n.c],a.id,n.o===0?ph:0);});etiquetas();}
@@ -332,7 +353,7 @@ function dibujar(ts){
   dibViento(false);
   const ph=(Math.sin(ts/380)+1)/2;
   S.focos.forEach(f=>{const px=(f.x+.5)*PX,py=(f.y+.5)*PX;llama(px,py,f);cx.beginPath();cx.arc(px,py,(9+5*ph)*Z,0,6.3);cx.strokeStyle=`rgba(127,29,29,${0.7-0.4*ph})`;cx.lineWidth=2*Z;cx.stroke();
-    cx.beginPath();cx.arc(px,py,(4+Math.min(4,(f.frp||6)/4))*Z,0,6.3);cx.fillStyle='#7F1D1D';cx.fill();cx.lineWidth=2*Z;cx.strokeStyle='#fff';cx.stroke();});
+    cx.beginPath();cx.arc(px,py,(4+Math.min(4,(f.frp||6)/4))*Z,0,6.3);cx.fillStyle='#7F1D1D';cx.fill();cx.lineWidth=2*Z;cx.strokeStyle='#fff';cx.stroke();if(etiquetar(f))etiquetaNoSimulado(px,py,f.x>W-8);});
   if(S.capas.A){
     if(BASE&&dentro(BASE))marcador((BASE.x+.5)*PX,(BASE.y+.5)*PX,'#374151','bomb',0,BASE.nombre);
     ACT.forEach(a=>{if(!dentro(a))return;const n=nivel(eta(a));marcador((a.x+.5)*PX,(a.y+.5)*PX,COLC[n.c],a.id,n.o===0?ph:0,a.nombre);});etiquetas();
@@ -368,7 +389,7 @@ function porque(top){const e=top.e,a=top.a;
   $('porqueD').style.display='';
   const d=kmFoco(a);
   if(S.resultado){
-    $('porqueT').textContent=`${fuenteResultados()}: cerca de ${a.nombre}, la celda de mayor probabilidad marca ${Math.round(e.prob*100)} % y una llegada estimada de ${hm(e.eta)}. El foco más cercano está a ${d===null?'—':d.toFixed(1)} km. Es una estimación del prototipo.`;
+    $('porqueT').textContent=`${fuenteResultados()}: cerca de ${a.nombre}, la celda de mayor probabilidad marca ${Math.round(e.prob*100)} % y una llegada estimada de ${hm(e.eta)}. El foco más cercano está a ${d===null?'—':d.toFixed(1)} km. Es una estimación del prototipo.`+(avisoNoSimulados()?' '+avisoNoSimulados():'');
     return;
   }
   $('porqueT').textContent=`Calculamos ${N} escenarios posibles del avance del fuego: en ${Math.round(e.prob*N)} llega a ${a.nombre}`+(e.eta!==null?`, casi siempre en ${hm(e.lo)} a ${hm(e.hi)}`:'')+`. El foco más cercano está a ${d===null?'—':d.toFixed(1)} km, con viento del ${DIRN[S.dir]} a ${S.vel.toFixed(1)} m/s y humedad de ${S.hr} %. Es una estimación aproximada, aún no comprobada con incendios reales: úsala para decidir qué atender primero, no como hora exacta.`;
@@ -392,12 +413,12 @@ function paneles(){
   const activo=top&&top.n.o<=2;
   $('cardM').className='card estado vista-m e-'+(activo?top.n.c:'verde');
   $('titM').className='titular '+(activo?top.n.c:'verde');
-  $('titM').innerHTML=activo?`${top.n.t}: ${top.a.nombre}<small>Llegada más probable: ~${hm(top.e.eta)}</small>${reloj(top.e.eta??0)&&top.e.eta!==null?'<small class="hr">hacia las '+reloj(top.e.eta)+' (hora de Perú)</small>':''}`:`Sin puntos críticos en riesgo<small>Mantener vigilancia</small>`;
+  $('titM').innerHTML=activo?`${top.n.t}: ${top.a.nombre}<small>Llegada más probable: ~${hm(top.e.eta)}</small>${reloj(top.e.eta??0)&&top.e.eta!==null?'<small class="hr">hacia las '+reloj(top.e.eta)+' (hora de Perú)</small>':''}`:f.some(o=>o.e.noSim)?`Sin riesgo en lo simulado<small>Hay lugares junto a focos no simulados</small>`:`Sin puntos críticos en riesgo<small>Mantener vigilancia</small>`;
   porque(top);
   const ul=$('lstM');ul.innerHTML='';
   f.forEach(({a,e,n})=>{const li=document.createElement('li');li.className='fila';li.innerHTML=`${svg(a.id)}<div class="n">${a.nombre}</div><div class="t ${n.c}"><span>${n.t}</span>${e.eta!==null&&n.o<=2?'Llegada ~'+hm(e.eta):''}</div>`;ul.appendChild(li);});
   $('alerta').disabled=top.n.o>1;
-  const lt=$('lstT');lt.innerHTML='';f.forEach(({a,e})=>{const li=document.createElement('li');li.className='fila';li.innerHTML=`<div>${a.nombre}</div><div>${Math.round(e.prob*100)} %</div>`;lt.appendChild(li);});
+  const lt=$('lstT');lt.innerHTML='';f.forEach(({a,e})=>{const li=document.createElement('li');li.className='fila';li.innerHTML=`<div>${a.nombre}</div><div>${e.noSim?'No simulado':Math.round(e.prob*100)+' %'}</div>`;lt.appendChild(li);});
   $('rangoArea').hidden=!!S.resultado;
   const grilla=`Grilla ${W} × ${H} celdas de ${R.celdaKm*1000} m`;
   if(S.resultado){
@@ -423,7 +444,7 @@ function paneles(){
   $('bAv').textContent=av;$('bBa').textContent=ba;$('bBaE').textContent=baE;
   // #13: lugares a proteger visibles en el panel, no solo en el despacho
   const pr=proteger(),lb=$('lstB');lb.innerHTML='';
-  if(!pr.length)lb.innerHTML='<li class="fila"><div class="n">Sin puntos críticos en riesgo</div></li>';
+  if(!pr.length)lb.innerHTML=`<li class="fila"><div class="n">${f.some(o=>o.e.noSim)?'Sin riesgo en lo simulado; hay lugares no simulados':'Sin puntos críticos en riesgo'}</div></li>`;
   pr.forEach(({a,e})=>{const n=nivel(e),li=document.createElement('li');li.className='fila';li.innerHTML=`${svg(a.id)}<div class="n">${a.nombre}</div><div class="t ${n.c}"><span>${n.t}</span>~${hm(e.eta)}</div>`;lb.appendChild(li);});
 }
 const proteger=()=>ACT.map(a=>({a,e:eta(a)})).filter(o=>o.e.eta!==null&&o.e.prob>=0.3).sort((p,q)=>p.e.eta-q.e.eta);
@@ -443,6 +464,8 @@ function ref(){
   if(!S.resultado)ensamble();
   isocronas();
   heat();
+  const aviso=avisoNoSimulados();
+  $('avisoModelo').textContent=aviso;$('avisoModelo').hidden=!aviso;$('leyNoSim').hidden=!aviso;
   paneles();
   tiempo();
   pintarResultados();
@@ -462,19 +485,20 @@ function horaEscenario(){
   return `Hora de emisión: ${hora()}`;
 }
 function marcaPrueba(){
-  if(S.resultado)return `Fuente: ${fuenteResultados()}\n`;
+  if(S.resultado)return `Fuente: ${fuenteResultados()}\n`+(avisoNoSimulados()?avisoNoSimulados()+'\n':'');
   return vientoDePrueba()?'*** ESCENARIO DE PRUEBA: viento modificado a mano, no es el real ***\n':'';
 }
 function msgM(){
   const f=ACT.map(a=>({a,e:eta(a)})).map(o=>({...o,n:nivel(o.e)})).filter(o=>o.n.o<=1).sort((p,q)=>p.n.o-q.n.o);
-  return marcaPrueba()+`ALERTA DE INCENDIO FORESTAL (prototipo)\n${horaEscenario()} · ${R.muni}\nViento del ${DIRN[S.dir]}, ${S.vel.toFixed(1)} m/s.\n\n`+f.map(({a,e,n})=>`${n.t.toUpperCase()}: ${a.nombre}, foco más cercano a ${kmFoco(a)===null?'—':kmFoco(a).toFixed(1)} km, llegada más probable en ~${hm(e.eta)}${reloj(e.eta??0)&&e.eta!==null?' (hacia las '+reloj(e.eta)+')':''}`).join('\n')+`\n\nSolicitado: activar evacuación preventiva y confirmar recepción.`;
+  return marcaPrueba()+`ALERTA DE INCENDIO FORESTAL (prototipo)\n${horaEscenario()} · ${R.muni}\nViento del ${DIRN[S.dir]}, ${S.vel.toFixed(1)} m/s.\n\n`+f.map(({a,e,n})=>`${n.t.toUpperCase()}: ${a.nombre}, foco más cercano a ${kmFoco(a)===null?'—':kmFoco(a).toFixed(1)} km, llegada más probable en ~${hm(e.eta)}${reloj(e.eta??0)&&e.eta!==null?' (hacia las '+reloj(e.eta)+')':''}`).concat(noSimLista()).join('\n')+`\n\nSolicitado: activar evacuación preventiva y confirmar recepción.`;
 }
 function msgB(){
   if(!BASE)return 'SOLICITUD DE DESPACHO (prototipo)\nNo hay una base de bomberos registrada en esta zona.';
   let d=1e9;S.focos.forEach(q=>{d=Math.min(d,Math.hypot(q.x-BASE.x,q.y-BASE.y)*R.celdaKm);});
   const r=proteger(),cf=coordFoco();
-  return marcaPrueba()+`SOLICITUD DE DESPACHO (prototipo)\n${horaEscenario()} · ${BASE.nombre}\nFoco a ${d.toFixed(1)} km de la base (~${Math.round(d*1.4/30*60)} min).`+(cf?`\nCoordenadas del foco más cercano a la base: ${cf}`:'')+`\n\nProteger primero:\n`+(r.length?r.map(o=>`- ${o.a.nombre}, llegada más probable ~${hm(o.e.eta)}${reloj(o.e.eta??0)&&o.e.eta!==null?' (hacia las '+reloj(o.e.eta)+')':''}`).join('\n'):'- Sin puntos críticos en riesgo.');
+  return marcaPrueba()+`SOLICITUD DE DESPACHO (prototipo)\n${horaEscenario()} · ${BASE.nombre}\nFoco a ${d.toFixed(1)} km de la base (~${Math.round(d*1.4/30*60)} min).`+(cf?`\nCoordenadas del foco más cercano a la base: ${cf}`:'')+`\n\nProteger primero:\n`+(r.length?r.map(o=>`- ${o.a.nombre}, llegada más probable ~${hm(o.e.eta)}${reloj(o.e.eta??0)&&o.e.eta!==null?' (hacia las '+reloj(o.e.eta)+')':''}`).join('\n'):'- Sin puntos críticos en riesgo.')+noSimLista().map(l=>'\n'+l).join('');
 }
+const noSimLista=()=>ACT.filter(a=>eta(a).noSim).map(a=>`NO SIMULADO: ${a.nombre}, junto a un foco que el modelo no calculó.`);
 let tT=null,envio=null;
 // #12: el aviso con "Deshacer" no se cierra solo; además cualquier envío se puede anular desde el historial
 const toast=(t,u)=>{$('toastT').textContent=t;$('und').style.display=u?'':'none';$('toast').classList.add('v');clearTimeout(tT);if(!u)tT=setTimeout(()=>$('toast').classList.remove('v'),8000);};
